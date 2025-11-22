@@ -1,4 +1,6 @@
 import 'package:chess_mobile/notifiers/chessboard.dart';
+import 'package:chess_mobile/entities/pawn.dart';
+import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +13,24 @@ class ChessBoard extends ConsumerStatefulWidget {
 
 class _ChessBoardState extends ConsumerState<ChessBoard> {
 
+  String _getPieceSymbol(PawnType type, PawnColor color) {
+    final isWhite = color == PawnColor.WHITE;
+    switch (type) {
+      case PawnType.KING:
+        return isWhite ? '♔' : '♚';
+      case PawnType.QUEEN:
+        return isWhite ? '♕' : '♛';
+      case PawnType.ROOK:
+        return isWhite ? '♖' : '♜';
+      case PawnType.BISHOP:
+        return isWhite ? '♗' : '♝';
+      case PawnType.KNIGHT:
+        return isWhite ? '♘' : '♞';
+      case PawnType.PAWN:
+        return isWhite ? '♙' : '♟';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -18,8 +38,8 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final chessboardNotifier = ref.watch(chessboardNotifierProvider(widget.gameId).notifier);
     final board = ref.watch(chessboardNotifierProvider(widget.gameId).select((state) => state.board));
+    // a loading state can be used for better UX (do later)
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -43,19 +63,30 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                 );
               },
             ),
-            // Pawn at B1 (col 1, row 7)
-            Positioned(
-              left: 1 * squareSize,
-              top: 7 * squareSize,
-              width: squareSize,
-              height: squareSize,
-              child: const Center(
-                child: Text(
-                  '♟',
-                  style: TextStyle(fontSize: 32, color: Colors.white),
-                ),
-              ),
-            ),
+            // Render pieces from board
+            ...board.asMap().entries.expand((rowEntry) {
+              int row = rowEntry.key;
+              List<Pawn?> rowPawns = rowEntry.value;
+              return rowPawns.asMap().entries.map((colEntry) {
+                int col = colEntry.key;
+                final pawn = colEntry.value;
+
+                if (pawn == null) return const SizedBox.shrink();
+
+                return Positioned(
+                  left: col * squareSize,
+                  top: row * squareSize,
+                  width: squareSize,
+                  height: squareSize,
+                  child: Center(
+                    child: Text(
+                      _getPieceSymbol(pawn.type, pawn.color),
+                      style: const TextStyle(fontSize: 32),
+                    ),
+                  ),
+                );
+              });
+            }),
           ],
         );
       },

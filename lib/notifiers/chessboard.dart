@@ -13,17 +13,20 @@ import 'package:http/http.dart' as http;
  */
 class ChessboardState {
   final String game_id;
+  final bool isLoading;
   final List<List<Pawn?>> board;
   // To implement
-  ChessboardState({required this.game_id, this.board = const []});
+  ChessboardState({required this.game_id, this.board = const [], this.isLoading = false});
   // CopyWith method
   ChessboardState copyWith({
     String? game_id,
     List<List<Pawn?>>? board,
+    bool? isLoading,
   }) {
     return ChessboardState(
       game_id: game_id ?? this.game_id,
       board: board ?? this.board,
+      isLoading: isLoading ?? this.isLoading,
     );
   }
 }
@@ -39,16 +42,16 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     _initSocketConnection();
     _initBoard();
     // To implement
-    return ChessboardState(game_id: game_id);
+    return ChessboardState(game_id: game_id, isLoading: true);
   }
 
   Future<void> _initBoard() async {
     // To implement
     // similar to _loadMessages(), this will load initial state of data (from server or from memory (later on))
-
+    // state = state.copyWith(isLoading: true);
     final chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
     final board = await chessRemote.newGame();
-    state = state.copyWith(board: board);
+    state = state.copyWith(board: board, isLoading: false);
   }
 
   void _initSocketConnection() async {
