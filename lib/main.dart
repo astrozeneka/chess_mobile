@@ -1,4 +1,4 @@
-import 'package:chess_mobile/pages/chessboard.dart';
+import 'package:chess_mobile/pages/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,7 +72,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 // Navigate to chessboard
                 Navigator.push(context, 
                   MaterialPageRoute(
-                    builder: (context) => const Chessboard(),
+                    builder: (context) => const Game(),
                   ),
                 )
               }, 

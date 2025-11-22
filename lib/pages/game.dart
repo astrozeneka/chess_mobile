@@ -1,15 +1,16 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chess_mobile/components/board.dart';
 
-class Chessboard extends ConsumerStatefulWidget {
-  const Chessboard({super.key});
+class Game extends ConsumerStatefulWidget {
+  const Game({super.key});
 
   @override
-  ConsumerState<Chessboard> createState() => _ChessboardState();
+  ConsumerState<Game> createState() => _GameState();
 }
 
-class _ChessboardState extends ConsumerState<Chessboard> {
+class _GameState extends ConsumerState<Game> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -17,9 +18,7 @@ class _ChessboardState extends ConsumerState<Chessboard> {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: const Text('Chessboard'),
       ),
-      body: const Center(
-        child: Text('Chessboard Page'),
-      ),
+      body: const ChessBoard(),
     );
   }
 }
