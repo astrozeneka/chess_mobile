@@ -23,7 +23,10 @@ Pawn _$PawnFromJson(Map<String, dynamic> json) {
 mixin _$Pawn {
   PawnType get type => throw _privateConstructorUsedError;
   PawnColor get color => throw _privateConstructorUsedError;
-  List<PawnState>? get state => throw _privateConstructorUsedError;
+  List<PawnState>? get state =>
+      throw _privateConstructorUsedError; // Additional fields
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<Move> get possibleMoves => throw _privateConstructorUsedError;
 
   /// Serializes this Pawn to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -39,7 +42,13 @@ abstract class $PawnCopyWith<$Res> {
   factory $PawnCopyWith(Pawn value, $Res Function(Pawn) then) =
       _$PawnCopyWithImpl<$Res, Pawn>;
   @useResult
-  $Res call({PawnType type, PawnColor color, List<PawnState>? state});
+  $Res call({
+    PawnType type,
+    PawnColor color,
+    List<PawnState>? state,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<Move> possibleMoves,
+  });
 }
 
 /// @nodoc
@@ -60,6 +69,7 @@ class _$PawnCopyWithImpl<$Res, $Val extends Pawn>
     Object? type = null,
     Object? color = null,
     Object? state = freezed,
+    Object? possibleMoves = null,
   }) {
     return _then(
       _value.copyWith(
@@ -75,6 +85,10 @@ class _$PawnCopyWithImpl<$Res, $Val extends Pawn>
                 ? _value.state
                 : state // ignore: cast_nullable_to_non_nullable
                       as List<PawnState>?,
+            possibleMoves: null == possibleMoves
+                ? _value.possibleMoves
+                : possibleMoves // ignore: cast_nullable_to_non_nullable
+                      as List<Move>,
           )
           as $Val,
     );
@@ -89,7 +103,13 @@ abstract class _$$PawnImplCopyWith<$Res> implements $PawnCopyWith<$Res> {
   ) = __$$PawnImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({PawnType type, PawnColor color, List<PawnState>? state});
+  $Res call({
+    PawnType type,
+    PawnColor color,
+    List<PawnState>? state,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<Move> possibleMoves,
+  });
 }
 
 /// @nodoc
@@ -107,6 +127,7 @@ class __$$PawnImplCopyWithImpl<$Res>
     Object? type = null,
     Object? color = null,
     Object? state = freezed,
+    Object? possibleMoves = null,
   }) {
     return _then(
       _$PawnImpl(
@@ -122,6 +143,10 @@ class __$$PawnImplCopyWithImpl<$Res>
             ? _value._state
             : state // ignore: cast_nullable_to_non_nullable
                   as List<PawnState>?,
+        possibleMoves: null == possibleMoves
+            ? _value._possibleMoves
+            : possibleMoves // ignore: cast_nullable_to_non_nullable
+                  as List<Move>,
       ),
     );
   }
@@ -134,7 +159,10 @@ class _$PawnImpl implements _Pawn {
     required this.type,
     required this.color,
     final List<PawnState>? state,
-  }) : _state = state;
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<Move> possibleMoves = const [],
+  }) : _state = state,
+       _possibleMoves = possibleMoves;
 
   factory _$PawnImpl.fromJson(Map<String, dynamic> json) =>
       _$$PawnImplFromJson(json);
@@ -153,9 +181,20 @@ class _$PawnImpl implements _Pawn {
     return EqualUnmodifiableListView(value);
   }
 
+  // Additional fields
+  final List<Move> _possibleMoves;
+  // Additional fields
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<Move> get possibleMoves {
+    if (_possibleMoves is EqualUnmodifiableListView) return _possibleMoves;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_possibleMoves);
+  }
+
   @override
   String toString() {
-    return 'Pawn(type: $type, color: $color, state: $state)';
+    return 'Pawn(type: $type, color: $color, state: $state, possibleMoves: $possibleMoves)';
   }
 
   @override
@@ -165,7 +204,11 @@ class _$PawnImpl implements _Pawn {
             other is _$PawnImpl &&
             (identical(other.type, type) || other.type == type) &&
             (identical(other.color, color) || other.color == color) &&
-            const DeepCollectionEquality().equals(other._state, _state));
+            const DeepCollectionEquality().equals(other._state, _state) &&
+            const DeepCollectionEquality().equals(
+              other._possibleMoves,
+              _possibleMoves,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -175,6 +218,7 @@ class _$PawnImpl implements _Pawn {
     type,
     color,
     const DeepCollectionEquality().hash(_state),
+    const DeepCollectionEquality().hash(_possibleMoves),
   );
 
   /// Create a copy of Pawn
@@ -196,6 +240,8 @@ abstract class _Pawn implements Pawn {
     required final PawnType type,
     required final PawnColor color,
     final List<PawnState>? state,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<Move> possibleMoves,
   }) = _$PawnImpl;
 
   factory _Pawn.fromJson(Map<String, dynamic> json) = _$PawnImpl.fromJson;
@@ -205,7 +251,10 @@ abstract class _Pawn implements Pawn {
   @override
   PawnColor get color;
   @override
-  List<PawnState>? get state;
+  List<PawnState>? get state; // Additional fields
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<Move> get possibleMoves;
 
   /// Create a copy of Pawn
   /// with the given fields replaced by the non-null parameter values.

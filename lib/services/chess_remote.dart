@@ -1,10 +1,11 @@
 
 import 'dart:convert';
 
+import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
+import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-
 
 /**
  * This is an abstract class to manage remote player
@@ -29,6 +30,16 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
         for (var j = 0; j < data['board'][i].length; j++){ // Expected to be 8
           if (data['board'][i][j] != null) {
             board[i][j] = Pawn.fromJson(data['board'][i][j]);
+            
+            if (board[i][j]?.color == PawnColor.WHITE) {
+              print("White pawn at [$i][$j]: ${board[i][j]}");
+            } else {
+              print("Black pawn at [$i][$j]: ${board[i][j]}");
+            }
+            List<Move> possibleMoves = data["moves"].where((move) => move["from"][0] == i && move["from"][1] == j)
+              .map<Move>((move) => Move.fromJson(move))
+              .toList();
+            board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);
           } else {
             board[i][j] = null;
           }

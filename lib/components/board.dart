@@ -12,6 +12,7 @@ class ChessBoard extends ConsumerStatefulWidget {
 }
 
 class _ChessBoardState extends ConsumerState<ChessBoard> {
+  (int, int)? selectedPosition;
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -34,11 +35,12 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
   @override
   void initState() {
     super.initState();
+    selectedPosition = null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final board = ref.watch(chessboardNotifierProvider(widget.gameId).select((state) => state.board));
+    final List<List<Pawn?>> board = ref.watch(chessboardNotifierProvider(widget.gameId).select((state) => state.board));
     // a loading state can be used for better UX (do later)
 
     return LayoutBuilder(
@@ -63,6 +65,18 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                 );
               },
             ),
+            // Highlight layer
+            if (selectedPosition != null) ...[
+              Positioned(
+                left: selectedPosition!.$2 * squareSize,
+                top: selectedPosition!.$1 * squareSize,
+                width: squareSize,
+                height: squareSize,
+                child: Container(
+                  color: Colors.green.withAlpha(100),
+                ),
+              ),
+            ],
             // Render pieces from board
             ...board.asMap().entries.expand((rowEntry) {
               int row = rowEntry.key;
@@ -78,10 +92,19 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                   top: row * squareSize,
                   width: squareSize,
                   height: squareSize,
-                  child: Center(
-                    child: Text(
-                      _getPieceSymbol(pawn.type, pawn.color),
-                      style: const TextStyle(fontSize: 32),
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        selectedPosition = (row, col);
+                        // pawn.possibleMoves.()
+                        // print();
+                      });
+                    },
+                    child: Center(
+                      child: Text(
+                        _getPieceSymbol(pawn.type, pawn.color),
+                        style: const TextStyle(fontSize: 32),
+                      ),
                     ),
                   ),
                 );
