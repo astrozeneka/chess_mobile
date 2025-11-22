@@ -1,10 +1,26 @@
+import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ChessBoard extends StatelessWidget {
-  const ChessBoard({super.key});
+class ChessBoard extends ConsumerStatefulWidget {
+  const ChessBoard({super.key, required this.gameId});
+  final String gameId;
+  @override
+  ConsumerState<ConsumerStatefulWidget> createState() => _ChessBoardState();
+}
+
+class _ChessBoardState extends ConsumerState<ChessBoard> {
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final chessboardNotifier = ref.watch(chessboardNotifierProvider(widget.gameId).notifier);
+    final board = ref.watch(chessboardNotifierProvider(widget.gameId).select((state) => state.board));
+
     return LayoutBuilder(
       builder: (context, constraints) {
         double squareSize = constraints.maxWidth / 8;

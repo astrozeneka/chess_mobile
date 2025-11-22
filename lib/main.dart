@@ -72,7 +72,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 // Navigate to chessboard
                 Navigator.push(context, 
                   MaterialPageRoute(
-                    builder: (context) => const Game(),
+                    builder: (context) => const Game(gameId: "1"),
                   ),
                 )
               }, 
