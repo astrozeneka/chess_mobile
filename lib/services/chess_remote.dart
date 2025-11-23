@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
+import 'package:chess_mobile/services/socket.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -12,30 +13,38 @@ import 'package:http/http.dart' as http;
  * Can be modified depending on user vs. user(local), user vs. user(online), user vs. AI
  */
 class AbstractChessRemoteService {
-  
+  // Start a new game
+  Future<(List<List<Pawn?>>, String)> newGame() async {
+    throw UnimplementedError();
+  }
+
+  // Make a move
+  Future<void> makeMove(String gameId, Move move) async {
+    throw UnimplementedError();
+  }
 }
 
 class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   final String baseUrl;
+
+  SocketService socket;
   // The board 2d array
 
-  UserVsOnlineUserRemoteService(this.baseUrl);
+  UserVsOnlineUserRemoteService(this.baseUrl, this.socket);
 
-  Future<List<List<Pawn?>>> newGame() async {
+  Future<(List<List<Pawn?>>, String)> newGame() async {
     List<List<Pawn?>>  board = List.generate(8, (_) => List.filled(8, null));
     final response = await http.get(Uri.parse('$baseUrl/chess/new'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      // Set the gameid
+      String gameId = data['gameId'];
+
+      // Patch the board information
       for (var i = 0; i < data['board'].length; i++){ // Expected to be 8
         for (var j = 0; j < data['board'][i].length; j++){ // Expected to be 8
           if (data['board'][i][j] != null) {
             board[i][j] = Pawn.fromJson(data['board'][i][j]);
-            
-            if (board[i][j]?.color == PawnColor.WHITE) {
-              print("White pawn at [$i][$j]: ${board[i][j]}");
-            } else {
-              print("Black pawn at [$i][$j]: ${board[i][j]}");
-            }
             List<Move> possibleMoves = data["moves"].where((move) => move["from"][0] == i && move["from"][1] == j)
               .map<Move>((move) => Move.fromJson(move))
               .toList();
@@ -45,15 +54,49 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
           }
         }
       }
-      return board;
+      return (board, gameId);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not load game state");
       throw Exception('Failed to load game state');
     }
   }
+
+  Future<void> makeMove(String gameId, Move move) async {
+    /*final response = await http.post(
+      Uri.parse('$baseUrl/chess/move'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'gameId': gameId,
+        'move': move.toJson(),
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      // Move was successful
+      print("Move made successfully");
+    } else {
+      // Handle error
+      print("Error ${response.statusCode}, could not make move");
+      throw Exception('Failed to make move');
+    }*/
+  }
 }
 
 final userVsOnlineUserRemoteServiceProvider = Provider<UserVsOnlineUserRemoteService>((ref) {
-  return UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app');
+
+  // Initialize and connect socket
+  final socket = ref.read(socketServiceProvider);
+  socket.connect();
+  SocketChannel channel = SocketChannel(SocketChannelType.nil, "chessboard"); 
+  ref.onDispose(() {
+    socket.leaveChannel(channel);
+  });
+  socket.joinChannel(channel, (data) {
+    if (!ref.mounted) return;
+  });
+  
+  // That way, during testing, only the 'socketService' is mocked, no need to mock the entire 'ref'
+  return UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket);
+
 });

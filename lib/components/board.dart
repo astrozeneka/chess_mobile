@@ -1,18 +1,19 @@
 import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ChessBoard extends ConsumerStatefulWidget {
-  const ChessBoard({super.key, required this.gameId});
-  final String gameId;
+  const ChessBoard({super.key, required this.gameType});
+  final GameType gameType; // null for new game
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _ChessBoardState();
 }
 
 class _ChessBoardState extends ConsumerState<ChessBoard> {
-  (int, int)? selectedPosition;
+  Map<(int, int), bool> highlightedSquares = {};
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -35,12 +36,13 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
   @override
   void initState() {
     super.initState();
-    selectedPosition = null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<List<Pawn?>> board = ref.watch(chessboardNotifierProvider(widget.gameId).select((state) => state.board));
+
+    // Here we are, how to design the new game logic vs. existing game logic?
+    final List<List<Pawn?>> board = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
     // a loading state can be used for better UX (do later)
 
     return LayoutBuilder(
@@ -66,17 +68,21 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
               },
             ),
             // Highlight layer
-            if (selectedPosition != null) ...[
-              Positioned(
-                left: selectedPosition!.$2 * squareSize,
-                top: selectedPosition!.$1 * squareSize,
+            ...highlightedSquares.entries.map((entry) {
+              final (row, col) = entry.key;
+              final isCapture = entry.value;
+              return Positioned(
+                left: col * squareSize,
+                top: row * squareSize,
                 width: squareSize,
                 height: squareSize,
                 child: Container(
-                  color: Colors.green.withAlpha(100),
+                  color: isCapture
+                      ? Colors.red.withAlpha(100)
+                      : Colors.green.withAlpha(100),
                 ),
-              ),
-            ],
+              );
+            }),
             // Render pieces from board
             ...board.asMap().entries.expand((rowEntry) {
               int row = rowEntry.key;
@@ -95,9 +101,10 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                   child: GestureDetector(
                     onTap: () {
                       setState(() {
-                        selectedPosition = (row, col);
-                        // pawn.possibleMoves.()
-                        // print();
+                        highlightedSquares = {
+                          for (final move in pawn.possibleMoves)
+                            move.to: move.isCapture,
+                        };
                       });
                     },
                     child: Center(

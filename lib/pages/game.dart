@@ -2,15 +2,17 @@
 import 'dart:convert';
 
 import 'package:chess_mobile/notifiers/chessboard.dart';
+import 'package:chess_mobile/services/chess_remote.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chess_mobile/components/board.dart';
 import 'package:http/http.dart' as http;
 
 class Game extends ConsumerStatefulWidget {
-  const Game({super.key, required this.gameId});
+  const Game({super.key, required this.gameType});
 
-  final String gameId;
+  final GameType gameType; // null for new game
 
   @override
   ConsumerState<Game> createState() => _GameState();
@@ -18,29 +20,68 @@ class Game extends ConsumerStatefulWidget {
 
 class _GameState extends ConsumerState<Game> {
 
+  late final AbstractChessRemoteService chessRemoteService;
+
   @override
   initState() {
     super.initState();
 
     // Initialize game state (one call for each gameId)
     // Read the notifier ref.read(chessboardNotifierProvider(widget.gameId).notifier);
-    final chessboardNotifier = ref.read(chessboardNotifierProvider(widget.gameId).notifier);
+    //final chessboardNotifier = ref.read(chessboardNotifierProvider(widget.gameId).notifier); // NO need
 
-    // Start a new game
-    loadGame();
+    
+    initGame();
   }
 
-  loadGame() async {
+  /// Init a new game or load existing game
+  initGame() async {
+    /*if (widget.gameType.mode == GameMode.USER_VS_ONLINE_USER){
+      chessRemoteService = ref.read(userVsOnlineUserRemoteServiceProvider);
+      if (widget.gameType.gameId != null) {
+        // Load existing game
+        // To implement later
+      } else {
+        // New game
+        print("Starting new USER_VS_ONLINE_USER game");
+        // var board, gameId = await chessRemoteService.newGame();
+        // Set gameId state
+        
+        
+      }
+    } else {
+      // Other modes to implement later
+    }*/
+    ref.read(chessboardNotifierProvider(widget.gameType).notifier).startOrLoadGame();
   }
 
   @override
   Widget build(BuildContext context) {
+
+    var isLoading = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.isLoading));
+    var gameId = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.gameType.gameId ?? "null"));
+
+    var board = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
+    if (board.isEmpty) {
+      ref.read(chessboardNotifierProvider(widget.gameType).notifier).startOrLoadGame();
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('Chessboard'),
+        title: Text('Chessboard - ${gameId}'),
       ),
-      body: ChessBoard(gameId: widget.gameId),
+      // body: ChessBoard(gameType: widget.gameType),
+      body: Column(
+        children: [
+          
+          Expanded(
+            child: (isLoading) 
+              ? const Center(child: CircularProgressIndicator()) 
+              : ChessBoard(gameType: widget.gameType),
+          ),
+        ],
+      ),
     );
   }
 }

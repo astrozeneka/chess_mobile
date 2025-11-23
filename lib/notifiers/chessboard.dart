@@ -3,8 +3,10 @@
 import 'dart:convert';
 
 import 'package:chess_mobile/entities/pawn.dart';
+import 'package:chess_mobile/pages/game.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
 import 'package:chess_mobile/services/socket.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -12,19 +14,19 @@ import 'package:http/http.dart' as http;
  * Here will be managed state and communication between the chess UI and the server
  */
 class ChessboardState {
-  final String game_id;
+  final GameType gameType;
   final bool isLoading;
   final List<List<Pawn?>> board;
   // To implement
-  ChessboardState({required this.game_id, this.board = const [], this.isLoading = false});
+  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false});
   // CopyWith method
   ChessboardState copyWith({
-    String? game_id,
+    GameType? gameType,
     List<List<Pawn?>>? board,
     bool? isLoading,
   }) {
     return ChessboardState(
-      game_id: game_id ?? this.game_id,
+      gameType: gameType ?? this.gameType,
       board: board ?? this.board,
       isLoading: isLoading ?? this.isLoading,
     );
@@ -32,39 +34,24 @@ class ChessboardState {
 }
 
 class ChessboardNotifier extends Notifier<ChessboardState> {
-  ChessboardNotifier(this.game_id);
-  final String game_id;
+  ChessboardNotifier(this.gameType);
+  final GameType gameType;
 
   @override
   ChessboardState build() {
-    print("Building ChessboardNotifier for game_id: $game_id");
-    // Initial setup
-    _initSocketConnection();
-    _initBoard();
-    // To implement
-    return ChessboardState(game_id: game_id, isLoading: true);
+    return ChessboardState(gameType: gameType, isLoading: true);
   }
 
-  Future<void> _initBoard() async {
+  /// This function needs to be called explicitly to start or load a game configuration
+  Future<void> startOrLoadGame() async {
     // To implement
     // similar to _loadMessages(), this will load initial state of data (from server or from memory (later on))
     // state = state.copyWith(isLoading: true);
+    print("Start or load game");
     final chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
-    final board = await chessRemote.newGame();
-    state = state.copyWith(board: board, isLoading: false);
-  }
-
-  void _initSocketConnection() async {
-    final socket = ref.read(socketServiceProvider);
-    await socket.connect();
-    SocketChannel channel = SocketChannel(SocketChannelType.nil, "chessboard"); // To update later since our code has been copied from the instant messaging app
-    ref.onDispose(() {
-      socket.leaveChannel(channel);
-    });
-    socket.joinChannel(channel, (data) {
-      if (!ref.mounted) return;
-
-    });
+    final (board, gameId) = await chessRemote.newGame();
+    GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId);
+    state = state.copyWith(board: board, isLoading: false, gameType: gameType);
   }
 
   // Utility functions goes here
@@ -76,8 +63,8 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
 }
 
 // The simpliest possible with game_id
-final chessboardNotifierProvider = NotifierProvider.autoDispose.family<ChessboardNotifier, ChessboardState, String>(
-  (game_id) {
-    return ChessboardNotifier(game_id);
+final chessboardNotifierProvider = NotifierProvider.autoDispose.family<ChessboardNotifier, ChessboardState, GameType>(
+  (gameType) {
+    return ChessboardNotifier(gameType);
   }
 );
