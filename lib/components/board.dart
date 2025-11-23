@@ -20,6 +20,8 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   late AnimationController _animationController;
   (int, int)? animatingFromPos;
   (int, int)? animatingToPos;
+  Pawn? animatingPawn;
+  Move? animatingMove;
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -59,24 +61,31 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
     super.dispose();
   }
 
-  void handleSquareTap(int row, int col) {
-    Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
+  void _startMoveAnimation(Pawn pawn, Move move) {
     setState(() {
       highlightedSquares = {};
+      animatingPawn = pawn;
+      animatingMove = move;
       animatingFromPos = move.from;
       animatingToPos = move.to;
     });
     _animationController.forward(from: 0.0);
   }
 
+  void handleSquareTap(int row, int col) {
+    Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
+    _startMoveAnimation(activePawn!, move);
+  }
+
   Future<void> _executeMove() async {
-    if (activePawn == null || animatingFromPos == null) return;
-    Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == animatingToPos);
+    if (animatingPawn == null || animatingMove == null) return;
     await ref
         .read(chessboardNotifierProvider(widget.gameType).notifier)
-        .makeMove(activePawn!, move);
+        .makeMove(animatingPawn!, animatingMove!);
     setState(() {
       activePawn = null;
+      animatingPawn = null;
+      animatingMove = null;
       animatingFromPos = null;
       animatingToPos = null;
     });
