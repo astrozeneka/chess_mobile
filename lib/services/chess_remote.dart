@@ -8,18 +8,22 @@ import 'package:chess_mobile/services/socket.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+PawnColor _parseCurrentPlayer(dynamic data) {
+  return data == "W" ? PawnColor.WHITE : PawnColor.BLACK;
+}
+
 /**
  * This is an abstract class to manage remote player
  * Can be modified depending on user vs. user(local), user vs. user(online), user vs. AI
  */
 class AbstractChessRemoteService {
   // Start a new game
-  Future<(List<List<Pawn?>>, String)> newGame() async {
+  Future<(List<List<Pawn?>>, String, PawnColor)> newGame() async {
     throw UnimplementedError();
   }
 
   // Make a move
-  Future<void> makeMove(String gameId, Move move) async {
+  Future<(List<List<Pawn?>>, String, PawnColor)> makeMove(String gameId, Move move) async {
     throw UnimplementedError();
   }
 }
@@ -33,7 +37,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
 
   UserVsOnlineUserRemoteService(this.baseUrl, this.socket);
 
-  Future<(List<List<Pawn?>>, String)> newGame() async {
+  Future<(List<List<Pawn?>>, String, PawnColor)> newGame() async {
     final response = await http.get(Uri.parse('$baseUrl/chess/new'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -42,8 +46,9 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
 
       // Build the board from the data
       List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
       _initSocketConnection(gameId);
-      return (board, gameId);
+      return (board, gameId, currentPlayer);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not load game state");
@@ -51,14 +56,15 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     }
   }
 
-  Future<(List<List<Pawn?>>, String)> loadGame(String gameId) async {
+  Future<(List<List<Pawn?>>, String, PawnColor)> loadGame(String gameId) async {
     final response = await http.get(Uri.parse('$baseUrl/chess/load/$gameId'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       // Build the board from the data
       List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
       _initSocketConnection(gameId);
-      return (board, gameId);
+      return (board, gameId, currentPlayer);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not load game state");
@@ -73,7 +79,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       if (gameId != data['gameId']) return;
       print("Received socket data for game $gameId, channel: ${channel!.name}");
       // To implement: handle incoming socket data
-      /* 
+      /*
       gameId: chessGame.id,
             ...chessBoard.serialize(),
             moves: chessBoard.getMoves(),
@@ -82,14 +88,15 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       // Dummy piece move for testing (an animation should be triggered here)
       var newBoard = _buildBoardFromData(data['board'], data['moves']);
       Move lastMove = Move.fromJson(data['lastMove']);
-      onBoardUpdated!(newBoard, lastMove);
+      PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
+      onBoardUpdated!(newBoard, lastMove, currentPlayer);
 
     });
   }
-  
+
   // Callback To be called when board is updated
-  void Function(List<List<Pawn?>>, Move?)? onBoardUpdated;
-  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?) callback) {
+  void Function(List<List<Pawn?>>, Move?, PawnColor)? onBoardUpdated;
+  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?, PawnColor) callback) {
     onBoardUpdated = callback;
   }
   
@@ -101,7 +108,8 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     channel = null;
   }
 
-  Future<List<List<Pawn?>>> makeMove(String gameId, Move move) async {
+  @override
+  Future<(List<List<Pawn?>>, String, PawnColor)> makeMove(String gameId, Move move) async {
     print("-");
     final response = await http.post(
       Uri.parse('$baseUrl/chess/move/$gameId'),
@@ -122,7 +130,9 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
         } */
 
       final data = jsonDecode(response.body);
-      return _buildBoardFromData(data['board'], data['moves']);
+      List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
+      return (board, gameId, currentPlayer);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not make move");

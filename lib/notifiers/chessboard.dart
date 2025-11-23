@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
+import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:chess_mobile/pages/game.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
 import 'package:chess_mobile/services/socket.dart';
@@ -21,18 +22,21 @@ class ChessboardState {
   final GameType gameType;
   final bool isLoading;
   final List<List<Pawn?>> board;
+  final PawnColor? currentPlayer;
   // To implement
-  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false});
+  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false, this.currentPlayer});
   // CopyWith method
   ChessboardState copyWith({
     GameType? gameType,
     List<List<Pawn?>>? board,
     bool? isLoading,
+    PawnColor? currentPlayer,
   }) {
     return ChessboardState(
       gameType: gameType ?? this.gameType,
       board: board ?? this.board,
       isLoading: isLoading ?? this.isLoading,
+      currentPlayer: currentPlayer ?? this.currentPlayer,
     );
   }
 }
@@ -59,23 +63,23 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     // state = state.copyWith(isLoading: true);
     if (state.gameType.gameId == null) {
       // Start a new game
-      final (board, gameId) = await chessRemote.newGame();
+      final (board, gameId, currentPlayer) = await chessRemote.newGame();
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId);
-      state = state.copyWith(board: board, isLoading: false, gameType: gameType);
+      state = state.copyWith(board: board, isLoading: false, gameType: gameType, currentPlayer: currentPlayer);
     } else {
       // Resume an existing online game
-      final (board, gameId) = await chessRemote.loadGame(state.gameType.gameId!);
+      final (board, gameId, currentPlayer) = await chessRemote.loadGame(state.gameType.gameId!);
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
-      state = state.copyWith(board: board, isLoading: false, gameType: gameType);
+      state = state.copyWith(board: board, isLoading: false, gameType: gameType, currentPlayer: currentPlayer);
     }
-    chessRemote.setOnBoardUpdated((newBoard, lastMove) async {
+    chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer) async {
       if (_onRemotePieceMoved != null && lastMove != null) {
         final movedPiece = newBoard[lastMove.to.$1][lastMove.to.$2];
         if (movedPiece != null) {
           await _onRemotePieceMoved!(movedPiece, lastMove);
         }
       }
-      state = state.copyWith(board: newBoard);
+      state = state.copyWith(board: newBoard, currentPlayer: currentPlayer);
     });
   }
 
@@ -98,9 +102,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     state = state.copyWith(board: newBoard);
 
     // Send the 'move' action to the server
-    List<List<Pawn?>> board = await ref.read(userVsOnlineUserRemoteServiceProvider)
+    final (board, _, currentPlayer) = await ref.read(userVsOnlineUserRemoteServiceProvider)
         .makeMove(state.gameType.gameId!, move);
-    state = state.copyWith(board: board);
+    state = state.copyWith(board: board, currentPlayer: currentPlayer);
 
     // Set board state locally (for testing)
     // Move pawn from old position to new position

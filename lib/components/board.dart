@@ -84,8 +84,48 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   }
 
   void handleSquareTap(int row, int col) {
+    /*Pawn? tappedPawn = ref
+      .read(chessboardNotifierProvider(widget.gameType)
+      .select((state) => state.board))[row][col];
+    if (tappedPawn != null && tappedPawn.color == activePawn?.color) {
+      handlePawnTap(tappedPawn, (row, col));
+      return;
+    }*/
+
     Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
     _startMoveAnimation(activePawn!, move);
+  }
+
+  void handlePawnTap(Pawn pawn, (int, int) tapPosition) {
+    // In case another capture, tapping a pawn can trigger the move
+    if (activePawn != null){
+      Pawn targetPawn = ref
+        .read(chessboardNotifierProvider(widget.gameType)
+        .select((state) => state.board))[tapPosition.$1][tapPosition.$2]!;
+      
+      if (targetPawn.color != activePawn!.color){
+        Move? move = activePawn!.possibleMoves.firstWhere(
+          (m) => m.to == tapPosition
+        );
+        if (move != null) handleSquareTap(tapPosition.$1, tapPosition.$2);
+        return;
+      }
+    }
+    // If the enemy's pawn has been triggered
+    PawnColor? currentPlayerColor = ref
+      .read(chessboardNotifierProvider(widget.gameType)
+      .select((state) => state.currentPlayer));
+    if (pawn.color != currentPlayerColor) {
+      return;
+    }
+    // Show possible moves
+    setState(() {
+      highlightedSquares = {
+        for (final move in pawn.possibleMoves)
+          move.to: move.isCapture,
+      };
+      activePawn = pawn;
+    });
   }
 
   /// Animate a remote piece move asynchronously
@@ -229,15 +269,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
                   width: squareSize,
                   height: squareSize,
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        highlightedSquares = {
-                          for (final move in pawn.possibleMoves)
-                            move.to: move.isCapture,
-                        };
-                        activePawn = pawn;
-                      });
-                    },
+                    onTap: () => handlePawnTap(pawn, (row, col)),
                     child: Center(
                       child: Text(
                         _getPieceSymbol(pawn.type, pawn.color),
