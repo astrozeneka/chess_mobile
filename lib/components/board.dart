@@ -136,26 +136,31 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        double squareSize = constraints.maxWidth / 8;
+        double boardWidth = constraints.maxWidth;
+        double boardHeight = constraints.maxHeight;
+        double squareSize = boardWidth / 8;
 
-        return Stack(
+        return SizedBox(
+          width: boardWidth,
+          height: boardHeight,
+          child: Stack(
           children: [
-            // Board grid
-            GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 8,
-              ),
-              itemCount: 64,
-              itemBuilder: (context, index) {
-                int row = index ~/ 8;
-                int col = index % 8;
-                bool isLight = (row + col) % 2 == 0;
+            // Board grid - using Positioned widgets instead of GridView to prevent scrolling
+            ...List.generate(64, (index) {
+              int row = index ~/ 8;
+              int col = index % 8;
+              bool isLight = (row + col) % 2 == 0;
 
-                return Container(
+              return Positioned(
+                left: col * squareSize,
+                top: row * squareSize,
+                width: squareSize,
+                height: squareSize,
+                child: Container(
                   color: isLight ? Colors.grey[100] : Colors.grey[700],
-                );
-              },
-            ),
+                ),
+              );
+            }),
             // Highlight layer
             ...highlightedSquares.entries.map((entry) {
               final (row, col) = entry.key;
@@ -244,6 +249,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
               });
             }),
           ],
+          ),
         );
       },
     );

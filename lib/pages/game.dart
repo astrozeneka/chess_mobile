@@ -77,16 +77,16 @@ class _GameState extends ConsumerState<Game> {
         builder: (context, constraints) {
           double boardSize = constraints.maxWidth < constraints.maxHeight
             ? constraints.maxWidth
-            : constraints.maxHeight;
+            : constraints.maxHeight - 60; // safe margin for ipad
           return Center(
-            child: (isLoading)
-              ? const CircularProgressIndicator()
-              : SizedBox(
-                  width: boardSize,
-                  height: boardSize,
-                  child: ChessBoard(gameType: widget.gameType),
-                ),
-          );
+              child: (isLoading)
+                ? const CircularProgressIndicator()
+                : SizedBox(
+                    width: boardSize,
+                    height: boardSize - 0,
+                    child: ChessBoard(gameType: widget.gameType),
+                  ),
+            );
         },
       ),
     );
