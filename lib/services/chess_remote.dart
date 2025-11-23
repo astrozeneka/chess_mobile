@@ -40,7 +40,21 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       String gameId = data['gameId'];
 
       // Build the board from the data
-      List<List<Pawn?>> board = _buildBoardFromData(data);
+      List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      return (board, gameId);
+    } else {
+      // Handle error
+      print("Error ${response.statusCode}, could not load game state");
+      throw Exception('Failed to load game state');
+    }
+  }
+
+  Future<(List<List<Pawn?>>, String)> loadGame(String gameId) async {
+    final response = await http.get(Uri.parse('$baseUrl/chess/load/$gameId'));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      // Build the board from the data
+      List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
       return (board, gameId);
     } else {
       // Handle error
@@ -70,7 +84,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
         } */
 
       final data = jsonDecode(response.body);
-      return _buildBoardFromData(data);
+      return _buildBoardFromData(data['board'], data['moves']);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not make move");
@@ -78,14 +92,14 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     }
   }
 
-  List<List<Pawn?>> _buildBoardFromData(Map<String, dynamic> data) {
+  List<List<Pawn?>> _buildBoardFromData(List<dynamic> boardData, List<dynamic> moves) {
     List<List<Pawn?>> board = List.generate(8, (_) => List.filled(8, null));
 
-    for (var i = 0; i < data['board'].length; i++) {
-      for (var j = 0; j < data['board'][i].length; j++) {
-        if (data['board'][i][j] != null) {
-          board[i][j] = Pawn.fromJson(data['board'][i][j]);
-          List<Move> possibleMoves = data["moves"].where((move) => move["from"][0] == i && move["from"][1] == j)
+    for (var i = 0; i < boardData.length; i++) {
+      for (var j = 0; j < boardData[i].length; j++) {
+        if (boardData[i][j] != null) {
+          board[i][j] = Pawn.fromJson(boardData[i][j]);
+          List<Move> possibleMoves = moves.where((move) => move["from"][0] == i && move["from"][1] == j)
             .map<Move>((move) => Move.fromJson(move))
             .toList();
           board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);

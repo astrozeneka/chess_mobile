@@ -51,9 +51,17 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     print("Start or load game");
     final chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
     // state = state.copyWith(isLoading: true);
-    final (board, gameId) = await chessRemote.newGame();
-    GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId);
-    state = state.copyWith(board: board, isLoading: false, gameType: gameType);
+    if (state.gameType.gameId == null) {
+      // Start a new game
+      final (board, gameId) = await chessRemote.newGame();
+      GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId);
+      state = state.copyWith(board: board, isLoading: false, gameType: gameType);
+    } else {
+      // Resume an existing online game
+      final (board, gameId) = await chessRemote.loadGame(state.gameType.gameId!);
+      GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
+      state = state.copyWith(board: board, isLoading: false, gameType: gameType);
+    }
   }
 
   // Utility functions goes here

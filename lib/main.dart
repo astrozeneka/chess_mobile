@@ -1,3 +1,4 @@
+import 'package:chess_mobile/notifiers/game_server.dart';
 import 'package:chess_mobile/pages/game.dart';
 import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
@@ -59,28 +60,59 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+
+    final isLoading = ref.watch(gameServerNotifierProvider.select((state) => state.isLoading));
+
+    // 'read' instead of 'watch' to avoid rebuild loop
+    var onlineGames = ref.watch(gameServerNotifierProvider.select((state) => state.onlineGames));
+    if (onlineGames == null) {
+      ref.read(gameServerNotifierProvider.notifier).loadOnlineGameList();
+    }
+
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(widget.title),
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            ElevatedButton(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: ElevatedButton(
               onPressed: ()=>{
                 // Navigate to chessboard
-                Navigator.push(context, 
+                Navigator.push(context,
                   MaterialPageRoute(
                     builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null)),
                   ),
                 )
-              }, 
+              },
               child: const Text('Play'),
-            )
-          ],
-        ),
+            ),
+          ),
+          Expanded(
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : onlineGames == null || onlineGames.isEmpty
+                ? const Center(child: Text('No games available'))
+                : ListView.builder(
+                    itemCount: onlineGames.length,
+                    itemBuilder: (context, index) => ListTile(
+                      title: Text('Game ${onlineGames[index].id}'),
+                      subtitle: Text('Created: ${onlineGames[index].createdAt}'),
+                      onTap: () => {
+                        // Navigate to chessboard with gameId
+                        Navigator.push(context,
+                          MaterialPageRoute(
+                            builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: onlineGames[index].id)),
+                          ),
+                        )
+                      }
+                    ),
+                  ),
+          )
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _incrementCounter,

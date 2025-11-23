@@ -73,15 +73,21 @@ class _GameState extends ConsumerState<Game> {
         title: Text('Chessboard - ${gameId}'),
       ),
       // body: ChessBoard(gameType: widget.gameType),
-      body: Column(
-        children: [
-          
-          Expanded(
-            child: (isLoading) 
-              ? const Center(child: CircularProgressIndicator()) 
-              : ChessBoard(gameType: widget.gameType),
-          ),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          double boardSize = constraints.maxWidth < constraints.maxHeight
+            ? constraints.maxWidth
+            : constraints.maxHeight;
+          return Center(
+            child: (isLoading)
+              ? const CircularProgressIndicator()
+              : SizedBox(
+                  width: boardSize,
+                  height: boardSize,
+                  child: ChessBoard(gameType: widget.gameType),
+                ),
+          );
+        },
       ),
     );
   }
