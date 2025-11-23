@@ -1,3 +1,4 @@
+import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
@@ -13,6 +14,7 @@ class ChessBoard extends ConsumerStatefulWidget {
 }
 
 class _ChessBoardState extends ConsumerState<ChessBoard> {
+  Pawn? activePawn;
   Map<(int, int), bool> highlightedSquares = {};
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
@@ -38,11 +40,25 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
     super.initState();
   }
 
+  void handleSquareTap(int row, int col) {
+    Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
+    ref
+        .read(chessboardNotifierProvider(widget.gameType).notifier)
+        .makeMove(activePawn!, move);
+    setState(() {
+      highlightedSquares = {};
+      activePawn = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-
     // Here we are, how to design the new game logic vs. existing game logic?
-    final List<List<Pawn?>> board = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
+    final List<List<Pawn?>> board = ref.watch(
+      chessboardNotifierProvider(
+        widget.gameType,
+      ).select((state) => state.board),
+    );
     // a loading state can be used for better UX (do later)
 
     return LayoutBuilder(
@@ -76,10 +92,13 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                 top: row * squareSize,
                 width: squareSize,
                 height: squareSize,
-                child: Container(
-                  color: isCapture
-                      ? Colors.red.withAlpha(100)
-                      : Colors.green.withAlpha(100),
+                child: GestureDetector(
+                  onTap: () => handleSquareTap(row, col),
+                  child: Container(
+                    color: isCapture
+                        ? Colors.red.withAlpha(100)
+                        : Colors.green.withAlpha(100),
+                  ),
                 ),
               );
             }),
@@ -105,6 +124,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                           for (final move in pawn.possibleMoves)
                             move.to: move.isCapture,
                         };
+                        activePawn = pawn;
                       });
                     },
                     child: Center(

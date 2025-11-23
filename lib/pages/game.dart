@@ -52,7 +52,7 @@ class _GameState extends ConsumerState<Game> {
     } else {
       // Other modes to implement later
     }*/
-    ref.read(chessboardNotifierProvider(widget.gameType).notifier).startOrLoadGame();
+    // ref.read(chessboardNotifierProvider(widget.gameType).notifier).startOrLoadGame();
   }
 
   @override
@@ -61,7 +61,8 @@ class _GameState extends ConsumerState<Game> {
     var isLoading = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.isLoading));
     var gameId = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.gameType.gameId ?? "null"));
 
-    var board = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
+    // 'read' instead of 'watch' to avoid rebuild loop
+    var board = ref.read(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
     if (board.isEmpty) {
       ref.read(chessboardNotifierProvider(widget.gameType).notifier).startOrLoadGame();
     }

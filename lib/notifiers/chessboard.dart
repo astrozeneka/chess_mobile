@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/pages/game.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
@@ -49,12 +50,24 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     // state = state.copyWith(isLoading: true);
     print("Start or load game");
     final chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
+    // state = state.copyWith(isLoading: true);
     final (board, gameId) = await chessRemote.newGame();
     GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId);
     state = state.copyWith(board: board, isLoading: false, gameType: gameType);
   }
 
   // Utility functions goes here
+  Future<void> makeMove(Pawn pawn, Move move) async {
+    print("Making move from ${move.from} to ${move.to}");
+    // Set board state locally (for testing)
+    // Move pawn from old position to new position
+    final newBoard = state.board.map((row) => [...row]).toList();
+    
+    newBoard[move.to.$1][move.to.$2] = pawn;
+    newBoard[move.from.$1][move.from.$2] = null;
+    state = state.copyWith(board: newBoard);
+  }
+
   // ...
   Future<void> foo() async {
     // To implement

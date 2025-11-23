@@ -63,6 +63,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   }
 
   Future<void> makeMove(String gameId, Move move) async {
+    print("-");
     /*final response = await http.post(
       Uri.parse('$baseUrl/chess/move'),
       headers: {'Content-Type': 'application/json'},
