@@ -33,27 +33,14 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   UserVsOnlineUserRemoteService(this.baseUrl, this.socket);
 
   Future<(List<List<Pawn?>>, String)> newGame() async {
-    List<List<Pawn?>>  board = List.generate(8, (_) => List.filled(8, null));
     final response = await http.get(Uri.parse('$baseUrl/chess/new'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       // Set the gameid
       String gameId = data['gameId'];
 
-      // Patch the board information
-      for (var i = 0; i < data['board'].length; i++){ // Expected to be 8
-        for (var j = 0; j < data['board'][i].length; j++){ // Expected to be 8
-          if (data['board'][i][j] != null) {
-            board[i][j] = Pawn.fromJson(data['board'][i][j]);
-            List<Move> possibleMoves = data["moves"].where((move) => move["from"][0] == i && move["from"][1] == j)
-              .map<Move>((move) => Move.fromJson(move))
-              .toList();
-            board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);
-          } else {
-            board[i][j] = null;
-          }
-        }
-      }
+      // Build the board from the data
+      List<List<Pawn?>> board = _buildBoardFromData(data);
       return (board, gameId);
     } else {
       // Handle error
@@ -62,25 +49,53 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     }
   }
 
-  Future<void> makeMove(String gameId, Move move) async {
+  Future<List<List<Pawn?>>> makeMove(String gameId, Move move) async {
     print("-");
-    /*final response = await http.post(
-      Uri.parse('$baseUrl/chess/move'),
+    final response = await http.post(
+      Uri.parse('$baseUrl/chess/move/$gameId'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
-        'gameId': gameId,
         'move': move.toJson(),
       }),
     );
 
-    if (response.statusCode == 200) {
+    if (response.statusCode == 201) { //201 is the response of POST generally
       // Move was successful
-      print("Move made successfully");
+      // Normally a new game board is returned by the server
+      /* return {
+            gameId: chessGame.id,
+            ...chessBoard.serialize(),
+            moves: chessBoard.getMoves(),
+            lastMoved: moveResult // The new position of the moved piece
+        } */
+
+      final data = jsonDecode(response.body);
+      return _buildBoardFromData(data);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not make move");
       throw Exception('Failed to make move');
-    }*/
+    }
+  }
+
+  List<List<Pawn?>> _buildBoardFromData(Map<String, dynamic> data) {
+    List<List<Pawn?>> board = List.generate(8, (_) => List.filled(8, null));
+
+    for (var i = 0; i < data['board'].length; i++) {
+      for (var j = 0; j < data['board'][i].length; j++) {
+        if (data['board'][i][j] != null) {
+          board[i][j] = Pawn.fromJson(data['board'][i][j]);
+          List<Move> possibleMoves = data["moves"].where((move) => move["from"][0] == i && move["from"][1] == j)
+            .map<Move>((move) => Move.fromJson(move))
+            .toList();
+          board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);
+        } else {
+          board[i][j] = null;
+        }
+      }
+    }
+
+    return board;
   }
 }
 

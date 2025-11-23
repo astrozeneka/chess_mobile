@@ -58,22 +58,21 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
 
   // Utility functions goes here
   Future<(int, int)> makeMove(Pawn pawn, Move move) async {
-    print("Making move from ${move.from} to ${move.to}");
+    // print("Making move from ${move.from} to ${move.to}");
+    List<List<Pawn?>> board = await ref.read(userVsOnlineUserRemoteServiceProvider)
+        .makeMove(state.gameType.gameId!, move);
+    state = state.copyWith(board: board);
+    
     // Set board state locally (for testing)
     // Move pawn from old position to new position
-    final newBoard = state.board.map((row) => [...row]).toList();
+
+    /*final newBoard = state.board.map((row) => [...row]).toList();
     
     newBoard[move.to.$1][move.to.$2] = pawn;
     newBoard[move.from.$1][move.from.$2] = null;
-    state = state.copyWith(board: newBoard);
+    state = state.copyWith(board: newBoard);*/
 
     return move.to;
-  }
-
-  // ...
-  Future<void> foo() async {
-    // To implement
-    print("Foo");
   }
 }
 
