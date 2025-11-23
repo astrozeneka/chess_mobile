@@ -11,6 +11,9 @@ import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+/// Callback type for handling remote piece animations
+typedef AnimationCallback = Future<void> Function(Pawn pawn, Move move);
+
 /**
  * Here will be managed state and communication between the chess UI and the server
  */
@@ -38,6 +41,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
   ChessboardNotifier(this.gameType);
   final GameType gameType;
 
+  /// Callback for animating remote piece movements
+  AnimationCallback? _onRemotePieceMoved;
+
   @override
   ChessboardState build() {
     return ChessboardState(gameType: gameType, isLoading: true);
@@ -62,11 +68,25 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
       state = state.copyWith(board: board, isLoading: false, gameType: gameType);
     }
-    // Set callback for board updates
-    chessRemote.setOnBoardUpdated((newBoard, lastMove) {
-      // TODO, the lastMove can be used to trigger animations
+    chessRemote.setOnBoardUpdated((newBoard, lastMove) async {
+      if (_onRemotePieceMoved != null && lastMove != null) {
+        final movedPiece = newBoard[lastMove.to.$1][lastMove.to.$2];
+        if (movedPiece != null) {
+          await _onRemotePieceMoved!(movedPiece, lastMove);
+        }
+      }
       state = state.copyWith(board: newBoard);
     });
+  }
+
+  /// Register a callback to be called when a remote piece is moved
+  void registerAnimationCallback(AnimationCallback callback) {
+    _onRemotePieceMoved = callback;
+  }
+
+  /// Unregister the animation callback
+  void unregisterAnimationCallback() {
+    _onRemotePieceMoved = null;
   }
 
   // Utility functions goes here
@@ -75,12 +95,12 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     List<List<Pawn?>> board = await ref.read(userVsOnlineUserRemoteServiceProvider)
         .makeMove(state.gameType.gameId!, move);
     state = state.copyWith(board: board);
-    
+
     // Set board state locally (for testing)
     // Move pawn from old position to new position
 
     /*final newBoard = state.board.map((row) => [...row]).toList();
-    
+
     newBoard[move.to.$1][move.to.$2] = pawn;
     newBoard[move.from.$1][move.from.$2] = null;
     state = state.copyWith(board: newBoard);*/

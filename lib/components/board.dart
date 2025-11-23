@@ -22,6 +22,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   (int, int)? animatingToPos;
   Pawn? animatingPawn;
   Move? animatingMove;
+  bool isLocalMove = false;
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -49,14 +50,23 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
       vsync: this,
     );
     _animationController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
+      if (status == AnimationStatus.completed && isLocalMove) {
         _executeMove();
       }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref
+          .read(chessboardNotifierProvider(widget.gameType).notifier)
+          .registerAnimationCallback(_animateRemoteMove);
     });
   }
 
   @override
   void dispose() {
+    ref
+        .read(chessboardNotifierProvider(widget.gameType).notifier)
+        .unregisterAnimationCallback();
     _animationController.dispose();
     super.dispose();
   }
@@ -68,6 +78,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
       animatingMove = move;
       animatingFromPos = move.from;
       animatingToPos = move.to;
+      isLocalMove = true;
     });
     _animationController.forward(from: 0.0);
   }
@@ -75,6 +86,28 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   void handleSquareTap(int row, int col) {
     Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
     _startMoveAnimation(activePawn!, move);
+  }
+
+  /// Animate a remote piece move asynchronously
+  Future<void> _animateRemoteMove(Pawn pawn, Move move) async {
+    setState(() {
+      highlightedSquares = {};
+      animatingPawn = pawn;
+      animatingMove = move;
+      animatingFromPos = move.from;
+      animatingToPos = move.to;
+      isLocalMove = false;
+    });
+
+    await _animationController.forward(from: 0.0);
+
+    setState(() {
+      animatingPawn = null;
+      animatingMove = null;
+      animatingFromPos = null;
+      animatingToPos = null;
+      isLocalMove = false;
+    });
   }
 
   Future<void> _executeMove() async {
