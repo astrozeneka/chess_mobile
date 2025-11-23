@@ -57,7 +57,7 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
   }
 
   // Utility functions goes here
-  Future<void> makeMove(Pawn pawn, Move move) async {
+  Future<(int, int)> makeMove(Pawn pawn, Move move) async {
     print("Making move from ${move.from} to ${move.to}");
     // Set board state locally (for testing)
     // Move pawn from old position to new position
@@ -66,6 +66,8 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     newBoard[move.to.$1][move.to.$2] = pawn;
     newBoard[move.from.$1][move.from.$2] = null;
     state = state.copyWith(board: newBoard);
+
+    return move.to;
   }
 
   // ...

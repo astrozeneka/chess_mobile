@@ -13,9 +13,13 @@ class ChessBoard extends ConsumerStatefulWidget {
   ConsumerState<ConsumerStatefulWidget> createState() => _ChessBoardState();
 }
 
-class _ChessBoardState extends ConsumerState<ChessBoard> {
+class _ChessBoardState extends ConsumerState<ChessBoard>
+    with TickerProviderStateMixin {
   Pawn? activePawn;
   Map<(int, int), bool> highlightedSquares = {};
+  late AnimationController _animationController;
+  (int, int)? animatingFromPos;
+  (int, int)? animatingToPos;
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -38,16 +42,43 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _animationController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _executeMove();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
   }
 
   void handleSquareTap(int row, int col) {
     Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == (row, col));
-    ref
+    setState(() {
+      highlightedSquares = {};
+      animatingFromPos = move.from;
+      animatingToPos = move.to;
+    });
+    _animationController.forward(from: 0.0);
+  }
+
+  Future<void> _executeMove() async {
+    if (activePawn == null || animatingFromPos == null) return;
+    Move move = activePawn!.possibleMoves.firstWhere((m) => m.to == animatingToPos);
+    await ref
         .read(chessboardNotifierProvider(widget.gameType).notifier)
         .makeMove(activePawn!, move);
     setState(() {
-      highlightedSquares = {};
       activePawn = null;
+      animatingFromPos = null;
+      animatingToPos = null;
     });
   }
 
@@ -111,6 +142,39 @@ class _ChessBoardState extends ConsumerState<ChessBoard> {
                 final pawn = colEntry.value;
 
                 if (pawn == null) return const SizedBox.shrink();
+
+                final isAnimating = animatingFromPos == (row, col);
+
+                if (isAnimating) {
+                  return AnimatedBuilder(
+                    animation: _animationController,
+                    builder: (context, child) {
+                      final fromRow = animatingFromPos!.$1;
+                      final fromCol = animatingFromPos!.$2;
+                      final toRow = animatingToPos!.$1;
+                      final toCol = animatingToPos!.$2;
+
+                      final progress = _animationController.value;
+                      final animatedLeft =
+                          (fromCol + (toCol - fromCol) * progress) * squareSize;
+                      final animatedTop =
+                          (fromRow + (toRow - fromRow) * progress) * squareSize;
+
+                      return Positioned(
+                        left: animatedLeft,
+                        top: animatedTop,
+                        width: squareSize,
+                        height: squareSize,
+                        child: Center(
+                          child: Text(
+                            _getPieceSymbol(pawn.type, pawn.color),
+                            style: const TextStyle(fontSize: 32),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                }
 
                 return Positioned(
                   left: col * squareSize,
