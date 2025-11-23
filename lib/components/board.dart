@@ -112,9 +112,9 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
 
   Future<void> _executeMove() async {
     if (animatingPawn == null || animatingMove == null) return;
-    await ref
-        .read(chessboardNotifierProvider(widget.gameType).notifier)
-        .makeMove(animatingPawn!, animatingMove!);
+    ref
+      .read(chessboardNotifierProvider(widget.gameType).notifier)
+      .makeMove(animatingPawn!, animatingMove!);
     setState(() {
       activePawn = null;
       animatingPawn = null;

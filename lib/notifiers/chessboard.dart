@@ -91,7 +91,13 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
 
   // Utility functions goes here
   Future<(int, int)> makeMove(Pawn pawn, Move move) async {
-    // print("Making move from ${move.from} to ${move.to}");
+    // Simulate the board update (to fix the animation blink issue)
+    List<List<Pawn?>> newBoard = state.board.map((row) => [...row]).toList();
+    newBoard[move.to.$1][move.to.$2] = pawn;
+    newBoard[move.from.$1][move.from.$2] = null;
+    state = state.copyWith(board: newBoard);
+
+    // Send the 'move' action to the server
     List<List<Pawn?>> board = await ref.read(userVsOnlineUserRemoteServiceProvider)
         .makeMove(state.gameType.gameId!, move);
     state = state.copyWith(board: board);
