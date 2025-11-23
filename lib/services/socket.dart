@@ -4,13 +4,24 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 enum SocketChannelType {
   // To implement
-  nil
+  nil,
+  onlineGame
 }
 
 class SocketChannel {
   late String _name;
   late String _event;
   SocketChannel(SocketChannelType type, String id) {
+    switch (type) {
+      case SocketChannelType.onlineGame:
+        _name = 'online-game.$id';
+        _event = 'game-updated';
+        break;
+      case SocketChannelType.nil:
+        _name = 'nil.$id';
+        _event = 'nil-updated';
+        break;
+    }
     /*switch (type) {
       case SocketChannelType.conversation:
         _name = 'conversation.$id';
@@ -25,9 +36,6 @@ class SocketChannel {
         _event = 'external-updated';
         break;
     }*/
-    // To implement
-    _name = 'nil.$id';
-    _event = 'nil-updated';
   }
   String get name => _name;
 }
@@ -93,7 +101,7 @@ class SocketService implements AbstractSocketService {
 
   @override
   void joinChannel(SocketChannel channel, void Function(dynamic) handler) {
-    print("Joining channel: ${channel.name}");
+    print("Joining channel: ${channel.name}, listening to event: ${channel._event}");
     _socket.emit('join', {'channel': channel.name});
     _socket.on(channel._event, handler);
   }

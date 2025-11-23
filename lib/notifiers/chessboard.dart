@@ -62,6 +62,11 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
       state = state.copyWith(board: board, isLoading: false, gameType: gameType);
     }
+    // Set callback for board updates
+    chessRemote.setOnBoardUpdated((newBoard, lastMove) {
+      // TODO, the lastMove can be used to trigger animations
+      state = state.copyWith(board: newBoard);
+    });
   }
 
   // Utility functions goes here

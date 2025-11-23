@@ -28,6 +28,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   final String baseUrl;
 
   SocketService socket;
+  SocketChannel? channel;
   // The board 2d array
 
   UserVsOnlineUserRemoteService(this.baseUrl, this.socket);
@@ -41,6 +42,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
 
       // Build the board from the data
       List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      _initSocketConnection(gameId);
       return (board, gameId);
     } else {
       // Handle error
@@ -55,12 +57,48 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       final data = jsonDecode(response.body);
       // Build the board from the data
       List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      _initSocketConnection(gameId);
       return (board, gameId);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not load game state");
       throw Exception('Failed to load game state');
     }
+  }
+
+  void _initSocketConnection(String gameId) {
+    cleanup(); // Only one channel at a time
+    channel = SocketChannel(SocketChannelType.onlineGame, gameId);
+    socket.joinChannel(channel!, (data) {
+      if (gameId != data['gameId']) return;
+      print("Received socket data for game $gameId, channel: ${channel!.name}");
+      // To implement: handle incoming socket data
+      /* 
+      gameId: chessGame.id,
+            ...chessBoard.serialize(),
+            moves: chessBoard.getMoves(),
+            lastMoved: moveResult
+            */
+      // Dummy piece move for testing (an animation should be triggered here)
+      var newBoard = _buildBoardFromData(data['board'], data['moves']);
+      Move lastMove = Move.fromJson(data['lastMove']);
+      onBoardUpdated!(newBoard, lastMove);
+
+    });
+  }
+  
+  // Callback To be called when board is updated
+  void Function(List<List<Pawn?>>, Move?)? onBoardUpdated;
+  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?) callback) {
+    onBoardUpdated = callback;
+  }
+  
+
+  void cleanup() {
+    if (channel != null) {
+      socket.leaveChannel(channel!);
+    }
+    channel = null;
   }
 
   Future<List<List<Pawn?>>> makeMove(String gameId, Move move) async {
@@ -118,15 +156,28 @@ final userVsOnlineUserRemoteServiceProvider = Provider<UserVsOnlineUserRemoteSer
   // Initialize and connect socket
   final socket = ref.read(socketServiceProvider);
   socket.connect();
-  SocketChannel channel = SocketChannel(SocketChannelType.nil, "chessboard"); 
+
+  // Channel is jointed after game creation/loading
+  /*SocketChannel channel = SocketChannel(SocketChannelType.onlineGame, "chessboard"); 
   ref.onDispose(() {
     socket.leaveChannel(channel);
   });
   socket.joinChannel(channel, (data) {
     if (!ref.mounted) return;
+  });*/
+  
+  // To review later
+  /*onSocketData(data) {
+    if (!ref.mounted) return;
+    print("Received socket data: $data");
+    // To implement: handle incoming socket data
+  }*/
+  final service = UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket);
+  ref.onDispose(() {
+    service.cleanup();
   });
   
   // That way, during testing, only the 'socketService' is mocked, no need to mock the entire 'ref'
-  return UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket);
+  return service;
 
 });
