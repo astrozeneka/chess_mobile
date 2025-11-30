@@ -56,6 +56,25 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     }
   }
 
+  Future<(List<List<Pawn?>>, String, PawnColor)> newDebugGame(String debugSlug) async {
+    final response = await http.get(Uri.parse('$baseUrl/chess/new-debug/$debugSlug'));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      // Set the gameid
+      String gameId = data['gameId'];
+
+      // Build the board from the data
+      List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
+      PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
+      _initSocketConnection(gameId);
+      return (board, gameId, currentPlayer);
+    } else {
+      // Handle error
+      print("Error ${response.statusCode}, could not load debug game state");
+      throw Exception('Failed to load debug game state');
+    }
+  }
+
   Future<(List<List<Pawn?>>, String, PawnColor)> loadGame(String gameId) async {
     final response = await http.get(Uri.parse('$baseUrl/chess/load/$gameId'));
     if (response.statusCode == 200) {

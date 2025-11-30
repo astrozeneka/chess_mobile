@@ -8,6 +8,7 @@ enum GameMode {
 class GameType {
   final GameMode mode;
   final String? gameId; // null for new game
+  final String? debugSlug; // null for normal games (only used for debugging)
 
-  GameType({required this.mode, this.gameId});
+  GameType({required this.mode, this.gameId, this.debugSlug});
 }

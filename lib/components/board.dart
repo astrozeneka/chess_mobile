@@ -232,7 +232,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
 
                 final isAnimating = animatingFromPos == (row, col);
 
-                if (isAnimating) {
+                if (isAnimating) { // TODO: make an array instead of an individual like this
                   return AnimatedBuilder(
                     animation: _animationController,
                     builder: (context, child) {

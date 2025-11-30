@@ -79,16 +79,39 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: ElevatedButton(
-              onPressed: ()=>{
-                // Navigate to chessboard
-                Navigator.push(context,
-                  MaterialPageRoute(
-                    builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null)),
-                  ),
-                )
-              },
-              child: const Text('Play'),
+            child: Row(
+              children: [
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null)),
+                      ),
+                    )
+                  },
+                  child: const Text('Play'),
+                ),
+                // new-debug/test-castle
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null, debugSlug: 'test-castle')),
+                      ),
+                    )
+                  },
+                  child: const Text('[D] test-castle'),
+                ),
+                const SizedBox(width: 16),
+                ElevatedButton(
+                  onPressed: ()=>{
+                    ref.read(gameServerNotifierProvider.notifier).loadOnlineGameList()
+                  },
+                  child: const Text('Refresh Online Games'),
+                ),
+              ],
             ),
           ),
           Expanded(
