@@ -75,10 +75,29 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
         pawn: pawn,
         move: move
       )];
+      Move? castleRookMove;
+      if (move.isCastle){ // For castling, additional move (the rook) animation is added
+        int rookFromX = move.to.$2 == 6 ? 7 : 0;
+        int rookToX = move.to.$2 == 6 ? 5 : 3;
+        Pawn rookPawn = boardSnapshot[move.from.$1][rookFromX]!;
+        castleRookMove = Move(
+          from: (move.from.$1, rookFromX),
+          to: (move.from.$1, rookToX),
+          isCapture: false, // useless
+          isCastle: false, // useless
+          isEnPassant: false, // useless
+          isPromotion: false, // useless
+          isCheck: false, // useless
+        );
+        pawnAnimations.add(_AnimationState(
+          pawn: rookPawn,
+          move: castleRookMove!
+        ));
+      }
       setState(() {
         highlightedSquares = {};
         activePawn = null;
-        animations.add(pawnAnimations[0]);
+        animations.addAll(pawnAnimations);
       });
       _pieceMoveAnimationController.forward(from: 0.0);
       // _pieceMoveAnimationController.repeat(reverse: true); // ping-pong effect
@@ -107,6 +126,9 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       // Clean up animations
       setState(() {
         animations.removeWhere((a) => a.move == move && a.pawn == pawn);
+        if (castleRookMove != null){
+          animations.removeWhere((a) => a.move == castleRookMove);
+        }
       });
 
     } else { 
