@@ -1,6 +1,8 @@
 
 
 
+import 'dart:async';
+
 import 'package:chess_mobile/components/chess_piece.dart';
 import 'package:chess_mobile/components/static_board_grid.dart';
 import 'package:chess_mobile/entities/move.dart';
@@ -35,11 +37,19 @@ class HighlightedSquare {
 class _AnimationState {
   final Pawn pawn;
   final Move move;
+  final Completer<void> completer = Completer<void>();
   
   _AnimationState({
     required this.pawn,
-    required this.move,
+    required this.move
   });
+
+  void statusListener(AnimationStatus status){
+    if (status == AnimationStatus.completed) {
+      print("Animation completed"); // To remove later
+      completer.complete();
+    }
+  }
 }
 
 class _ChessboardV2State extends ConsumerState<ChessboardV2>
@@ -47,6 +57,7 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
 
   Pawn? activePawn;
   Map<(int, int), HighlightedSquare> highlightedSquares = {};
+  List<List<Pawn?>> boardSnapshot = [];
 
   late AnimationController _pieceMoveAnimationController;
   List<_AnimationState> animations = [];
@@ -57,42 +68,53 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
     if (highlightedSquares.containsKey((row, col)) && activePawn != null && highlightedSquares[(row, col)]!.moves.isNotEmpty) {
       Move move = highlightedSquares[(row, col)]!.moves.first;
       Pawn pawn = activePawn!;
-      // Execute the move via notifier
-      /*await ref
-          .read(chessboardNotifierProvider(widget.gameType).notifier)
-          .makeMove(pawn, move);*/
-      // try/catch needs to be added to handle error (connection errors etc.)
-      // TO implement later
-      // Launch animation simultaneously
+
       // The code below needs to be wrapped in a method to handle both (local and remote) moves
+      // For better system designs, avoid using isLocalMove predicate
+      List<_AnimationState> pawnAnimations = [_AnimationState(
+        pawn: pawn,
+        move: move
+      )];
       setState(() {
         highlightedSquares = {};
         activePawn = null;
-        animations.add(_AnimationState(
-          pawn: pawn,
-          move: move,
-          // For better system designs, avoid using isLocalMove predicate
-        ));
+        animations.add(pawnAnimations[0]);
       });
       _pieceMoveAnimationController.forward(from: 0.0);
       // _pieceMoveAnimationController.repeat(reverse: true); // ping-pong effect
+
+      // Trigger the backend logic
+      Future<void> moveFuture = ref
+          .read(chessboardNotifierProvider(widget.gameType).notifier)
+          .makeMove(pawn, move);
+
+      // Wait for all animations + backend logic completion
+      await Future.wait([
+        moveFuture,
+        ...pawnAnimations.map((animation) => animation.completer.future)
+      ]);
+
+      // Clean up animations
+      setState(() {
+        animations.removeWhere((a) => a.move == move && a.pawn == pawn);
+      });
+
+    } else { 
+      // This is not a highlighted square, forcibly a pawn tap
+      Pawn pawn = ref
+          .read(chessboardNotifierProvider(widget.gameType))
+          .board[row][col]!; ///// Unhandled Exception: Null check operator used on a null value
+      setState(() {
+        highlightedSquares = {
+          for (final move in pawn.possibleMoves)
+            move.to: HighlightedSquare(
+              type: move.isCapture ? HighlightedSquareType.CAPTURE : HighlightedSquareType.MOVE,
+              moves: [move], // Sometimes, there is multiple moves, i.e. promotion
+            )
+        };
+        activePawn = pawn;
+      });
     }
-    // The master handler for tap
-    // Testing will be done at this level
-    // TODO handle logic to make sure the pawns exists
-    Pawn pawn = ref
-        .read(chessboardNotifierProvider(widget.gameType))
-        .board[row][col]!;
-    setState(() {
-      highlightedSquares = {
-        for (final move in pawn.possibleMoves)
-          move.to: HighlightedSquare(
-            type: move.isCapture ? HighlightedSquareType.CAPTURE : HighlightedSquareType.MOVE,
-            moves: [move], // Sometimes, there is multiple moves, i.e. promotion
-          )
-      };
-      activePawn = pawn;
-    });
   }
 
   @override
@@ -104,6 +126,14 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
+    _pieceMoveAnimationController.addStatusListener((status) {
+      if (status == AnimationStatus.completed && animations.isNotEmpty) {
+        // Forward completed (no need to update state)
+        animations.forEach((animation) {
+          animation.statusListener.call(status);
+        });
+      }
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
@@ -114,12 +144,13 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
 
   @override
   Widget build(BuildContext context) {
+    bool isAnimating = animations.isNotEmpty;
     // Load the board
-    final List<List<Pawn?>> board = ref.watch(
-      chessboardNotifierProvider(
-        widget.gameType,
-      ).select((state) => state.board),
-    );
+    final List<List<Pawn?>> board = isAnimating ?
+      boardSnapshot :
+      ref
+          .watch(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
+    boardSnapshot = board;
     
     return LayoutBuilder(
       builder: (context, constraints) {
