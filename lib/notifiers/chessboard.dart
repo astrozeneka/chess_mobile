@@ -23,20 +23,23 @@ class ChessboardState {
   final bool isLoading;
   final List<List<Pawn?>> board;
   final PawnColor? currentPlayer;
+  final List<(int, int)>? kingThreats;
   // To implement
-  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false, this.currentPlayer});
+  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false, this.currentPlayer, this.kingThreats});
   // CopyWith method
   ChessboardState copyWith({
     GameType? gameType,
     List<List<Pawn?>>? board,
     bool? isLoading,
     PawnColor? currentPlayer,
+    List<(int, int)>? kingThreats,
   }) {
     return ChessboardState(
       gameType: gameType ?? this.gameType,
       board: board ?? this.board,
       isLoading: isLoading ?? this.isLoading,
       currentPlayer: currentPlayer ?? this.currentPlayer,
+      kingThreats: kingThreats ?? this.kingThreats,
     );
   }
 }
@@ -77,14 +80,14 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
       state = state.copyWith(board: board, isLoading: false, gameType: gameType, currentPlayer: currentPlayer);
     }
-    chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer) async {
+    chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer, kingThreats) async {
       if (_onRemotePieceMoved != null && lastMove != null) {
         final movedPiece = newBoard[lastMove.to.$1][lastMove.to.$2];
         if (movedPiece != null) {
           await _onRemotePieceMoved!(movedPiece, lastMove);
         }
       }
-      state = state.copyWith(board: newBoard, currentPlayer: currentPlayer);
+      state = state.copyWith(board: newBoard, currentPlayer: currentPlayer, kingThreats: kingThreats);
     });
   }
 
@@ -107,9 +110,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     state = state.copyWith(board: newBoard);
 
     // Send the 'move' action to the server
-    final (board, _, currentPlayer) = await ref.read(userVsOnlineUserRemoteServiceProvider)
+    final (board, _, currentPlayer, kingThreats) = await ref.read(userVsOnlineUserRemoteServiceProvider)
         .makeMove(state.gameType.gameId!, move);
-    state = state.copyWith(board: board, currentPlayer: currentPlayer);
+    state = state.copyWith(board: board, currentPlayer: currentPlayer, kingThreats: kingThreats);
 
     // Set board state locally (for testing)
     // Move pawn from old position to new position

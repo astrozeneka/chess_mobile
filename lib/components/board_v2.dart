@@ -2,8 +2,10 @@
 
 
 import 'dart:async';
-
+import 'package:chess_mobile/entities/pawn.utils.dart';
+import 'package:collection/collection.dart';
 import 'package:chess_mobile/components/chess_piece.dart';
+import 'package:chess_mobile/components/promotion_dialog.dart';
 import 'package:chess_mobile/components/static_board_grid.dart';
 import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
@@ -64,9 +66,25 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
 
   Future<void> handleTap(int row, int col) async {
 
+    // Check if it is a promotion
     // Check if tapping on highlighted square and is a move
     if (highlightedSquares.containsKey((row, col)) && activePawn != null && highlightedSquares[(row, col)]!.moves.isNotEmpty) {
-      Move move = highlightedSquares[(row, col)]!.moves.first;
+      // If multiple moves (i.e. promotion)
+      Move? selectedMove;
+      if (highlightedSquares[(row, col)]!.moves.length > 1){
+        // Multiple moves available (i.e. promotion)
+        print("Promotion dialog to be shown");
+        selectedMove = await PromotionDialog.show(
+          context,
+          highlightedSquares[(row, col)]!.moves,
+          activePawn!.color,
+        );
+        if (selectedMove == null) return; // User cancelled
+      } else {
+        selectedMove = highlightedSquares[(row, col)]!.moves.first;
+      }
+
+      Move move = selectedMove;
       Pawn pawn = activePawn!;
 
       // The code below needs to be wrapped in a method to handle both (local and remote) moves
@@ -123,12 +141,18 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
         ...pawnAnimations.map((animation) => animation.completer.future)
       ]);
 
-      // Clean up animations
+      
+      List<((int, int), HighlightedSquare)> kingThreats = _highlightedThreats();
       setState(() {
+        // Clean up animations
         animations.removeWhere((a) => a.move == move && a.pawn == pawn);
         if (castleRookMove != null){
           animations.removeWhere((a) => a.move == castleRookMove);
         }
+        // Add threat highlights (if any)
+        highlightedSquares.addEntries(kingThreats.asMap().entries.map((entry) {
+          return MapEntry(entry.value.$1, entry.value.$2);
+        }));
       });
 
     } else { 
@@ -137,16 +161,54 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
           .read(chessboardNotifierProvider(widget.gameType))
           .board[row][col]!; ///// Unhandled Exception: Null check operator used on a null value
       setState(() {
-        highlightedSquares = {
-          for (final move in pawn.possibleMoves)
-            move.to: HighlightedSquare(
-              type: move.isCapture ? HighlightedSquareType.CAPTURE : HighlightedSquareType.MOVE,
-              moves: [move], // Sometimes, there is multiple moves, i.e. promotion
-            )
-        };
+        // Remove all items from highlightedSquares unless it's a threat
+        highlightedSquares.removeWhere((key, value) => value.type != HighlightedSquareType.THREAT);
+
+        // Add new highlighted squares
+        final grouped = pawn.possibleMoves.groupListsBy((move) => move.to);
+        grouped.forEach((to, moves) {
+          highlightedSquares[to] = HighlightedSquare(
+            type: moves.first.isCapture ? HighlightedSquareType.CAPTURE : HighlightedSquareType.MOVE,
+            moves: moves
+          );
+        });
         activePawn = pawn;
       });
     }
+  }
+
+  List<((int, int), HighlightedSquare)> _highlightedThreats(){
+    // For performance, it is important to not move the state inside utilities
+    List<((int, int), HighlightedSquare)> output = [];
+    List<(int, int)>? kingThreats = ref
+      .read(chessboardNotifierProvider(widget.gameType).select((state) => state.kingThreats));
+    if (kingThreats != null){
+      kingThreats.forEach(((int, int) pos) {
+        output.add((pos, HighlightedSquare(
+          type: HighlightedSquareType.THREAT
+        )));
+      });
+    }
+    // If there is any, also append the king position (to improve visibility)
+    // The code below needs to be optimized (depending on futur extension of the code)
+    if (kingThreats!.isNotEmpty){
+      PawnColor? currentPlayer = ref
+        .read(chessboardNotifierProvider(widget.gameType).select((state) => state.currentPlayer));
+      // Find the king position
+      List<List<Pawn?>> board = ref
+        .read(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
+      for (var i = 0; i < board.length; i++) {
+        for (var j = 0; j < board[i].length; j++) {
+          final pawn = board[i][j];
+          if (pawn != null && pawn.type == PawnType.KING && pawn.color == currentPlayer){
+            output.add(((i, j), HighlightedSquare(
+              type: HighlightedSquareType.THREAT
+            )));
+          }
+        }
+      }
+    }
+    return output;
   }
 
   @override

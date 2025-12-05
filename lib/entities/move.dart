@@ -1,3 +1,5 @@
+import 'package:chess_mobile/entities/pawn.dart';
+import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'move.freezed.dart';
@@ -22,7 +24,8 @@ class Move with _$Move {
     required bool isCapture,
     required bool isEnPassant,
     required bool isPromotion,
-    required bool isCheck
+    required bool isCheck,
+    PawnType? promotionType, // null unless isPromotion is true
   }) = _Move;
 
   factory Move.fromJson(Map<String, dynamic> json) => _$MoveFromJson(json);

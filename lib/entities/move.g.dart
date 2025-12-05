@@ -14,6 +14,7 @@ _$MoveImpl _$$MoveImplFromJson(Map<String, dynamic> json) => _$MoveImpl(
   isEnPassant: json['isEnPassant'] as bool,
   isPromotion: json['isPromotion'] as bool,
   isCheck: json['isCheck'] as bool,
+  promotionType: $enumDecodeNullable(_$PawnTypeEnumMap, json['promotionType']),
 );
 
 Map<String, dynamic> _$$MoveImplToJson(_$MoveImpl instance) =>
@@ -25,4 +26,14 @@ Map<String, dynamic> _$$MoveImplToJson(_$MoveImpl instance) =>
       'isEnPassant': instance.isEnPassant,
       'isPromotion': instance.isPromotion,
       'isCheck': instance.isCheck,
+      'promotionType': _$PawnTypeEnumMap[instance.promotionType],
     };
+
+const _$PawnTypeEnumMap = {
+  PawnType.KING: 'K',
+  PawnType.QUEEN: 'Q',
+  PawnType.ROOK: 'R',
+  PawnType.BISHOP: 'B',
+  PawnType.KNIGHT: 'N',
+  PawnType.PAWN: 'P',
+};

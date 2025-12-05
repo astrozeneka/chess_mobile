@@ -154,6 +154,37 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   },
                   child: const Text('[D] test-enpassant'),
                 ),
+                // new-debug/test-promotion
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null, debugSlug: 'test-promotion')),
+                      ),
+                    )
+                  },
+                  child: const Text('[D] test-promotion'),
+                ),
+              ]
+            )
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                // new-debug/test-threats
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null, debugSlug: 'test-threats')),
+                      ),
+                    )
+                  },
+                  child: const Text('[D] test-threats'),
+                ),
               ]
             )
           ),

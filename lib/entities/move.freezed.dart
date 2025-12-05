@@ -30,6 +30,7 @@ mixin _$Move {
   bool get isEnPassant => throw _privateConstructorUsedError;
   bool get isPromotion => throw _privateConstructorUsedError;
   bool get isCheck => throw _privateConstructorUsedError;
+  PawnType? get promotionType => throw _privateConstructorUsedError;
 
   /// Serializes this Move to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -53,6 +54,7 @@ abstract class $MoveCopyWith<$Res> {
     bool isEnPassant,
     bool isPromotion,
     bool isCheck,
+    PawnType? promotionType,
   });
 }
 
@@ -78,6 +80,7 @@ class _$MoveCopyWithImpl<$Res, $Val extends Move>
     Object? isEnPassant = null,
     Object? isPromotion = null,
     Object? isCheck = null,
+    Object? promotionType = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -109,6 +112,10 @@ class _$MoveCopyWithImpl<$Res, $Val extends Move>
                 ? _value.isCheck
                 : isCheck // ignore: cast_nullable_to_non_nullable
                       as bool,
+            promotionType: freezed == promotionType
+                ? _value.promotionType
+                : promotionType // ignore: cast_nullable_to_non_nullable
+                      as PawnType?,
           )
           as $Val,
     );
@@ -131,6 +138,7 @@ abstract class _$$MoveImplCopyWith<$Res> implements $MoveCopyWith<$Res> {
     bool isEnPassant,
     bool isPromotion,
     bool isCheck,
+    PawnType? promotionType,
   });
 }
 
@@ -153,6 +161,7 @@ class __$$MoveImplCopyWithImpl<$Res>
     Object? isEnPassant = null,
     Object? isPromotion = null,
     Object? isCheck = null,
+    Object? promotionType = freezed,
   }) {
     return _then(
       _$MoveImpl(
@@ -184,6 +193,10 @@ class __$$MoveImplCopyWithImpl<$Res>
             ? _value.isCheck
             : isCheck // ignore: cast_nullable_to_non_nullable
                   as bool,
+        promotionType: freezed == promotionType
+            ? _value.promotionType
+            : promotionType // ignore: cast_nullable_to_non_nullable
+                  as PawnType?,
       ),
     );
   }
@@ -200,6 +213,7 @@ class _$MoveImpl implements _Move {
     required this.isEnPassant,
     required this.isPromotion,
     required this.isCheck,
+    this.promotionType,
   });
 
   factory _$MoveImpl.fromJson(Map<String, dynamic> json) =>
@@ -221,10 +235,12 @@ class _$MoveImpl implements _Move {
   final bool isPromotion;
   @override
   final bool isCheck;
+  @override
+  final PawnType? promotionType;
 
   @override
   String toString() {
-    return 'Move(from: $from, to: $to, isCastle: $isCastle, isCapture: $isCapture, isEnPassant: $isEnPassant, isPromotion: $isPromotion, isCheck: $isCheck)';
+    return 'Move(from: $from, to: $to, isCastle: $isCastle, isCapture: $isCapture, isEnPassant: $isEnPassant, isPromotion: $isPromotion, isCheck: $isCheck, promotionType: $promotionType)';
   }
 
   @override
@@ -242,7 +258,9 @@ class _$MoveImpl implements _Move {
                 other.isEnPassant == isEnPassant) &&
             (identical(other.isPromotion, isPromotion) ||
                 other.isPromotion == isPromotion) &&
-            (identical(other.isCheck, isCheck) || other.isCheck == isCheck));
+            (identical(other.isCheck, isCheck) || other.isCheck == isCheck) &&
+            (identical(other.promotionType, promotionType) ||
+                other.promotionType == promotionType));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -256,6 +274,7 @@ class _$MoveImpl implements _Move {
     isEnPassant,
     isPromotion,
     isCheck,
+    promotionType,
   );
 
   /// Create a copy of Move
@@ -281,6 +300,7 @@ abstract class _Move implements Move {
     required final bool isEnPassant,
     required final bool isPromotion,
     required final bool isCheck,
+    final PawnType? promotionType,
   }) = _$MoveImpl;
 
   factory _Move.fromJson(Map<String, dynamic> json) = _$MoveImpl.fromJson;
@@ -301,6 +321,8 @@ abstract class _Move implements Move {
   bool get isPromotion;
   @override
   bool get isCheck;
+  @override
+  PawnType? get promotionType;
 
   /// Create a copy of Move
   /// with the given fields replaced by the non-null parameter values.
