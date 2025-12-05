@@ -3,6 +3,7 @@
 
 import 'package:chess_mobile/components/chess_piece.dart';
 import 'package:chess_mobile/components/static_board_grid.dart';
+import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:chess_mobile/utils/game.dart';
@@ -18,16 +19,47 @@ class ChessboardV2 extends ConsumerStatefulWidget {
   _ChessboardV2State createState() => _ChessboardV2State();
 }
 
+enum HighlightedSquareType {
+  MOVE,
+  CAPTURE,
+  THREAT
+}
+
+class HighlightedSquare {
+  late final HighlightedSquareType type;
+  // an empty moves indicates that it's just highlighted, i.e. threat
+  late final List<Move> moves;
+  HighlightedSquare({required this.type, this.moves = const []});
+}
+
 class _ChessboardV2State extends ConsumerState<ChessboardV2>
     with SingleTickerProviderStateMixin {
   late AnimationController _pieceMoveAnimationController;
   late Animation<double> _pieceMoveAnimation;
 
-  
-  Future<void> tap() async {
+  Pawn? activePawn;
+  Map<(int, int), HighlightedSquare> highlightedSquares = {};
+
+  Future<void> handleTap(int row, int col) async {
     // The master handler for tap
     // Testing will be done at this level
-
+    // TODO handle logic to make sure the pawns exists
+    Pawn pawn = ref
+        .read(chessboardNotifierProvider(widget.gameType))
+        .board[row][col]!;
+    setState(() {
+      highlightedSquares = {
+        for (final move in pawn.possibleMoves)
+          move.to: HighlightedSquare(
+            type: move.isCapture ? HighlightedSquareType.CAPTURE : HighlightedSquareType.MOVE,
+            moves: [move], // Sometimes, there is multiple moves, i.e. promotion
+          )
+      };
+      activePawn = pawn;
+    });
+    activePawn = ref
+        .read(chessboardNotifierProvider(widget.gameType))
+        .board[row][col];
   }
 
   @override
@@ -65,6 +97,28 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
               // Board grid
               StaticBoardGrid(squareSize: squareSize),
               // Highlighted squares : TODO later
+              ...highlightedSquares.entries.map((entry) {
+                final position = entry.key;
+                final HighlightedSquare highlight = entry.value;
+                return Positioned(
+                  key: ValueKey('highlight_${position.$1}_${position.$2}'),
+                  left: position.$2 * squareSize,
+                  top: position.$1 * squareSize,
+                  width: squareSize,
+                  height: squareSize,
+                  child: GestureDetector(
+                    // Polymorphism is quite important in system designs
+                    onTap: () => handleTap(position.$1, position.$2),
+                    child: Container(
+                      color: switch (highlight.type) {
+                        HighlightedSquareType.MOVE => Colors.green.withAlpha(100),
+                        HighlightedSquareType.CAPTURE => Colors.red.withAlpha(100),
+                        HighlightedSquareType.THREAT => Colors.purple.withAlpha(100),
+                      },
+                    ),
+                  )
+                );
+              }),
               // Pieces
               ...board.asMap().entries.expand((rowEntry) {
                 int row = rowEntry.key;
@@ -86,10 +140,8 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
                       width: squareSize,
                       height: squareSize,
                       child: GestureDetector(
-                        onTap: () {
-                          // Handle tap on piece
-                          tap();
-                        },
+                        // Polymorphism is quite important in system designs
+                        onTap:() => handleTap(row, col),
                         child: ChessPiece(
                           type: pawn.type,
                           color: pawn.color
