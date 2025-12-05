@@ -32,15 +32,51 @@ class HighlightedSquare {
   HighlightedSquare({required this.type, this.moves = const []});
 }
 
+class _AnimationState {
+  final Pawn pawn;
+  final Move move;
+  
+  _AnimationState({
+    required this.pawn,
+    required this.move,
+  });
+}
+
 class _ChessboardV2State extends ConsumerState<ChessboardV2>
     with SingleTickerProviderStateMixin {
-  late AnimationController _pieceMoveAnimationController;
-  late Animation<double> _pieceMoveAnimation;
 
   Pawn? activePawn;
   Map<(int, int), HighlightedSquare> highlightedSquares = {};
 
+  late AnimationController _pieceMoveAnimationController;
+  List<_AnimationState> animations = [];
+
   Future<void> handleTap(int row, int col) async {
+
+    // Check if tapping on highlighted square and is a move
+    if (highlightedSquares.containsKey((row, col)) && activePawn != null && highlightedSquares[(row, col)]!.moves.isNotEmpty) {
+      Move move = highlightedSquares[(row, col)]!.moves.first;
+      Pawn pawn = activePawn!;
+      // Execute the move via notifier
+      /*await ref
+          .read(chessboardNotifierProvider(widget.gameType).notifier)
+          .makeMove(pawn, move);*/
+      // try/catch needs to be added to handle error (connection errors etc.)
+      // TO implement later
+      // Launch animation simultaneously
+      // The code below needs to be wrapped in a method to handle both (local and remote) moves
+      setState(() {
+        highlightedSquares = {};
+        activePawn = null;
+        animations.add(_AnimationState(
+          pawn: pawn,
+          move: move,
+          // For better system designs, avoid using isLocalMove predicate
+        ));
+      });
+      _pieceMoveAnimationController.forward(from: 0.0);
+      // _pieceMoveAnimationController.repeat(reverse: true); // ping-pong effect
+    }
     // The master handler for tap
     // Testing will be done at this level
     // TODO handle logic to make sure the pawns exists
@@ -57,15 +93,17 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       };
       activePawn = pawn;
     });
-    activePawn = ref
-        .read(chessboardNotifierProvider(widget.gameType))
-        .board[row][col];
   }
 
   @override
   void initState() {
     super.initState();
-    // Animation to do later
+
+    // Configure animations
+    _pieceMoveAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
@@ -130,7 +168,7 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
                   if (pawn == null) return const SizedBox.shrink();
 
                   // TODO later, fetch the animation position if any
-                  final animatingState = null;
+                  final animatingState = animations.where((a) => a.move.from == (row, col)).firstOrNull;
 
                   if (animatingState == null){
                     // Non-moving piece
@@ -149,8 +187,32 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
                       ),
                     );
                   } else {
-                    // Moving piece - to implement later
-                    return const SizedBox.shrink();
+                    return AnimatedBuilder(
+                      animation: _pieceMoveAnimationController,
+                      builder: (context, child) {
+                        final fromRow = animatingState.move.from.$1;
+                        final fromCol = animatingState.move.from.$2;
+                        final toRow = animatingState.move.to.$1;
+                        final toCol = animatingState.move.to.$2;
+
+                        final progress = _pieceMoveAnimationController.value;
+                        final animatedLeft = (fromCol + (toCol - fromCol) * progress) * squareSize;
+                        final animatedTop = (fromRow + (toRow - fromRow) * progress) * squareSize;
+
+                        return Positioned(
+                          left: animatedLeft,
+                          top: animatedTop,
+                          width: squareSize,
+                          height: squareSize,
+                          child: Center(
+                            child: ChessPiece(
+                              type: animatingState.pawn.type,
+                              color: animatingState.pawn.color,
+                            ),
+                          ),
+                        );
+                      }
+                    );
                   }
                 });
               })
