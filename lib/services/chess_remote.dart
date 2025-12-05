@@ -12,10 +12,29 @@ PawnColor _parseCurrentPlayer(dynamic data) {
   return data == "W" ? PawnColor.WHITE : PawnColor.BLACK;
 }
 
+PawnColor _parseWinner(dynamic data) {
+  return data == "W" ? PawnColor.WHITE : PawnColor.BLACK;
+}
+
 List<(int, int)> _parsePositionsList(dynamic data) {
   return (data as List<dynamic>).map<(int, int)>((pos) {
     return (pos[0] as int, pos[1] as int);
   }).toList();
+}
+
+GameStatus _parseGameStatus(dynamic data) {
+  switch (data as String) {
+    case "ONGOING":
+      return GameStatus.ONGOING;
+    case "CHECKMATE":
+      return GameStatus.CHECKMATE;
+    case "STALEMATE":
+      return GameStatus.STALEMATE;
+    case "DRAW":
+      return GameStatus.DRAW;
+    default:
+      return GameStatus.ONGOING; // Fallback
+  }
 }
 
 /**
@@ -29,7 +48,7 @@ class AbstractChessRemoteService {
   }
 
   // Make a move
-  Future<(List<List<Pawn?>>, String, PawnColor, List<(int, int)>)> makeMove(String gameId, Move move) async {
+  Future<(List<List<Pawn?>>, String, PawnColor, List<(int, int)>, GameStatus, PawnColor?)> makeMove(String gameId, Move move) async {
     throw UnimplementedError();
   }
 }
@@ -115,14 +134,16 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       Move lastMove = Move.fromJson(data['lastMove']);
       PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
       List<(int, int)> kingThreats = _parsePositionsList(data['kingThreats']);
-      onBoardUpdated!(newBoard, lastMove, currentPlayer, kingThreats);
+      GameStatus gameStatus = _parseGameStatus(data['gameStatus']);
+      PawnColor? winner = data['winner'] != null ? _parseWinner(data['winner']) : null;
+      onBoardUpdated!(newBoard, lastMove, currentPlayer, kingThreats, gameStatus, winner);
 
     });
   }
 
   // Callback To be called when board is updated
-  void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>)? onBoardUpdated;
-  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>) callback) {
+  void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?)? onBoardUpdated;
+  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?) callback) {
     onBoardUpdated = callback;
   }
   
@@ -135,7 +156,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   }
 
   @override
-  Future<(List<List<Pawn?>>, String, PawnColor, List<(int, int)>)> makeMove(String gameId, Move move) async {
+  Future<(List<List<Pawn?>>, String, PawnColor, List<(int, int)>, GameStatus, PawnColor?)> makeMove(String gameId, Move move) async {
     print("-");
     final response = await http.post(
       Uri.parse('$baseUrl/chess/move/$gameId'),
@@ -159,7 +180,9 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       List<List<Pawn?>> board = _buildBoardFromData(data['board'], data['moves']);
       PawnColor currentPlayer = _parseCurrentPlayer(data['currentPlayer']);
       List<(int, int)> kingThreats = _parsePositionsList(data['kingThreats']);
-      return (board, gameId, currentPlayer, kingThreats);
+      GameStatus gameStatus = _parseGameStatus(data['gameStatus']);
+      PawnColor? winner = data['winner'] != null ? _parseWinner(data['winner']) : null;
+      return (board, gameId, currentPlayer, kingThreats, gameStatus, winner);
     } else {
       // Handle error
       print("Error ${response.statusCode}, could not make move");

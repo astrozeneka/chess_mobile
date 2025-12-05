@@ -34,3 +34,14 @@ enum PawnState {
   @JsonValue("CAN_CASTLE_QUEENSIDE")
   CAN_CASTLE_QUEENSIDE,
 }
+
+enum GameStatus {
+  @JsonValue("ONGOING")
+  ONGOING,
+  @JsonValue("CHECKMATE")
+  CHECKMATE,
+  @JsonValue("STALEMATE")
+  STALEMATE,
+  @JsonValue("DRAW")
+  DRAW,
+}

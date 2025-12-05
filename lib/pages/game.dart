@@ -2,6 +2,8 @@
 import 'dart:convert';
 
 import 'package:chess_mobile/components/board_v2.dart';
+import 'package:chess_mobile/components/game_over_popup.dart';
+import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
 import 'package:chess_mobile/utils/game.dart';
@@ -61,6 +63,27 @@ class _GameState extends ConsumerState<Game> {
 
     var isLoading = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.isLoading));
     var gameId = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.gameType.gameId ?? "null"));
+    var gameStatus = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.gameStatus));
+    PawnColor? winner = ref.watch(chessboardNotifierProvider(widget.gameType).select((state) => state.winner));
+
+    // Show game over popup when game ends
+    if (gameStatus != GameStatus.ONGOING) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => GameOverPopup(
+            gameStatus: gameStatus,
+            winner: winner,
+            onViewBoard: () => Navigator.of(context).pop(),
+            onEndGame: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).pop();
+            },
+          ),
+        );
+      });
+    }
 
     // 'read' instead of 'watch' to avoid rebuild loop
     var board = ref.read(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
@@ -71,7 +94,7 @@ class _GameState extends ConsumerState<Game> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text('Chessboard - ${gameId}'),
+        title: Text('Chessboard - ${gameId} - Status: ${gameStatus}'),
       ),
       // body: ChessBoard(gameType: widget.gameType),
       body: LayoutBuilder(

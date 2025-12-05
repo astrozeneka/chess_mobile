@@ -185,6 +185,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   },
                   child: const Text('[D] test-threats'),
                 ),
+                // new-debug/test-checkmate
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null, debugSlug: 'test-checkmate')),
+                      ),
+                    )
+                  },
+                  child: const Text('[D] test-checkmate'),
+                ),
               ]
             )
           ),

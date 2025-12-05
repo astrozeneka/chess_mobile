@@ -160,7 +160,6 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       Pawn pawn = ref
           .read(chessboardNotifierProvider(widget.gameType))
           .board[row][col]!; ///// Unhandled Exception: Null check operator used on a null value
-      print("");
       setState(() {
         // Remove all items from highlightedSquares unless it's a threat
         highlightedSquares.removeWhere((key, value) => value.type != HighlightedSquareType.THREAT);

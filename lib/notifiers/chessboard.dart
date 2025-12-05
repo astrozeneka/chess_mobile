@@ -24,8 +24,18 @@ class ChessboardState {
   final List<List<Pawn?>> board;
   final PawnColor? currentPlayer;
   final List<(int, int)>? kingThreats;
+  final GameStatus gameStatus;
+  final PawnColor? winner;
   // To implement
-  ChessboardState({required this.gameType, this.board = const [], this.isLoading = false, this.currentPlayer, this.kingThreats});
+  ChessboardState({
+    required this.gameType,
+    this.board = const [],
+    this.isLoading = false,
+    this.currentPlayer,
+    this.kingThreats,
+    this.gameStatus = GameStatus.ONGOING,
+    this.winner,
+  });
   // CopyWith method
   ChessboardState copyWith({
     GameType? gameType,
@@ -33,6 +43,8 @@ class ChessboardState {
     bool? isLoading,
     PawnColor? currentPlayer,
     List<(int, int)>? kingThreats,
+    GameStatus? gameStatus,
+    PawnColor? winner,
   }) {
     return ChessboardState(
       gameType: gameType ?? this.gameType,
@@ -40,6 +52,8 @@ class ChessboardState {
       isLoading: isLoading ?? this.isLoading,
       currentPlayer: currentPlayer ?? this.currentPlayer,
       kingThreats: kingThreats ?? this.kingThreats,
+      gameStatus: gameStatus ?? this.gameStatus,
+      winner: winner ?? this.winner,
     );
   }
 }
@@ -85,7 +99,7 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     }
 
     // Configure listener for remote piece moves
-    chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer, kingThreats) async {
+    chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer, kingThreats, gameStatus, winner) async {
       // Object equality is possible thanks to freezed data class
       if (_lastMovePerformed != null && lastMove != null && _lastMovePerformed == lastMove) {
         return;
@@ -95,11 +109,11 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
         if (movedPiece != null) {
           // await _onRemotePieceMoved!(movedPiece, lastMove);
           // currentPlayer ?
-          state = state.copyWith(board: newBoard, kingThreats: kingThreats); // Update state in two steps to null-check error
+          state = state.copyWith(board: newBoard, kingThreats: kingThreats, gameStatus: gameStatus, winner: winner); // Update state in two steps to null-check error
           await _onRemotePieceMoved!(movedPiece, lastMove);
         }
       }
-      state = state.copyWith(currentPlayer: currentPlayer); // Switch player
+      state = state.copyWith(currentPlayer: currentPlayer, gameStatus: gameStatus, winner: winner); // Switch player
     });
   }
 
@@ -125,9 +139,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     _lastMovePerformed = move;
 
     // Send the 'move' action to the server
-    final (board, _, currentPlayer, kingThreats) = await ref.read(userVsOnlineUserRemoteServiceProvider)
+    final (board, _, currentPlayer, kingThreats, gameStatus, winner) = await ref.read(userVsOnlineUserRemoteServiceProvider)
         .makeMove(state.gameType.gameId!, move);
-    state = state.copyWith(board: board, currentPlayer: currentPlayer, kingThreats: kingThreats);
+    state = state.copyWith(board: board, currentPlayer: currentPlayer, kingThreats: kingThreats, gameStatus: gameStatus, winner: winner);
 
     // Set board state locally (for testing)
     // Move pawn from old position to new position
