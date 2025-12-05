@@ -83,6 +83,16 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       _pieceMoveAnimationController.forward(from: 0.0);
       // _pieceMoveAnimationController.repeat(reverse: true); // ping-pong effect
 
+      // In case of a capture, remove the target piece immediatly from the snapshot
+      if (move.isCapture) {
+        if (move.isEnPassant) {
+          boardSnapshot[move.from.$1][move.to.$2] = null;
+        } else {
+          boardSnapshot[move.to.$1][move.to.$2] = null;
+        }
+      }
+
+
       // Trigger the backend logic
       Future<void> moveFuture = ref
           .read(chessboardNotifierProvider(widget.gameType).notifier)

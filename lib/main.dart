@@ -142,6 +142,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   },
                   child: const Text('Boardv2'),
                 ),
+                // new-debug/test-enpassant
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => Game(gameType: GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: null, debugSlug: 'test-enpassant')),
+                      ),
+                    )
+                  },
+                  child: const Text('[D] test-enpassant'),
+                ),
               ]
             )
           ),
