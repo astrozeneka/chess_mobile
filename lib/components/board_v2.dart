@@ -160,6 +160,7 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       Pawn pawn = ref
           .read(chessboardNotifierProvider(widget.gameType))
           .board[row][col]!; ///// Unhandled Exception: Null check operator used on a null value
+      print("");
       setState(() {
         // Remove all items from highlightedSquares unless it's a threat
         highlightedSquares.removeWhere((key, value) => value.type != HighlightedSquareType.THREAT);
@@ -189,18 +190,24 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
         )));
       });
     }
+
     // If there is any, also append the king position (to improve visibility)
     // The code below needs to be optimized (depending on futur extension of the code)
     if (kingThreats!.isNotEmpty){
-      PawnColor? currentPlayer = ref
-        .read(chessboardNotifierProvider(widget.gameType).select((state) => state.currentPlayer));
+      PawnColor threatColor = ref // Need to retrieve fresh data
+        .read(chessboardNotifierProvider(widget.gameType).select(
+          (state) => state.board[kingThreats[0].$1][kingThreats[0].$2])
+        )!.color;
+      PawnColor kingColor = threatColor == PawnColor.WHITE ? PawnColor.BLACK : PawnColor.WHITE;
+      /*PawnColor? currentPlayer = ref
+        .read(chessboardNotifierProvider(widget.gameType).select((state) => state.currentPlayer));*/
       // Find the king position
       List<List<Pawn?>> board = ref
         .read(chessboardNotifierProvider(widget.gameType).select((state) => state.board));
       for (var i = 0; i < board.length; i++) {
         for (var j = 0; j < board[i].length; j++) {
           final pawn = board[i][j];
-          if (pawn != null && pawn.type == PawnType.KING && pawn.color == currentPlayer){
+          if (pawn != null && pawn.type == PawnType.KING && pawn.color == kingColor){
             output.add(((i, j), HighlightedSquare(
               type: HighlightedSquareType.THREAT
             )));
@@ -209,6 +216,61 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
       }
     }
     return output;
+  }
+
+  Future<void> _animateRemoteMove(Pawn pawn, Move move) async {
+    // This will be used to animate a remote piece move
+    print("Animate remote move: ${pawn.type} from ${move.from} to ${move.to}");
+
+    // Update state here
+    List<_AnimationState> pawnAnimations = [_AnimationState(
+      pawn: pawn,
+      move: move
+    )];
+    Move? castleRookMove;
+    if (move.isCastle){ // For castling, additional move (the rook) animation is added
+      int rookFromX = move.to.$2 == 6 ? 7 : 0;
+      int rookToX = move.to.$2 == 6 ? 5 : 3;
+      Pawn rookPawn = boardSnapshot[move.from.$1][rookFromX]!;
+      castleRookMove = Move(
+        from: (move.from.$1, rookFromX),
+        to: (move.from.$1, rookToX),
+        isCapture: false, // useless
+        isCastle: false, // useless
+        isEnPassant: false, // useless
+        isPromotion: false, // useless
+        isCheck: false, // useless
+      );
+      pawnAnimations.add(_AnimationState(
+        pawn: rookPawn,
+        move: castleRookMove
+      ));
+    }
+    setState(() {
+      highlightedSquares = {};
+      activePawn = null;
+      animations.addAll(pawnAnimations);
+    });
+    _pieceMoveAnimationController.forward(from: 0.0);
+
+    // Future handler // Delete animation states if completed (todo later)
+    await Future.wait([
+      ...pawnAnimations.map((animation) => animation.completer.future)
+    ]);
+
+    List<((int, int), HighlightedSquare)> kingThreats = _highlightedThreats();
+    setState(() {
+      // Clean up animations
+      animations.removeWhere((a) => a.move == move && a.pawn == pawn);
+      if (castleRookMove != null){
+        animations.removeWhere((a) => a.move == castleRookMove);
+      }
+      print("");
+      // Add threat highlights (if any)
+      highlightedSquares.addEntries(kingThreats.asMap().entries.map((entry) {
+        return MapEntry(entry.value.$1, entry.value.$2);
+      }));
+    });
   }
 
   @override
@@ -231,8 +293,8 @@ class _ChessboardV2State extends ConsumerState<ChessboardV2>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
-          .read(chessboardNotifierProvider(widget.gameType).notifier);
-          // .registerAnimationCallback(_animateRemoteMove);
+          .read(chessboardNotifierProvider(widget.gameType).notifier)
+          .registerAnimationCallback(_animateRemoteMove);
     });
   }
 

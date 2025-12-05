@@ -51,6 +51,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
   /// Callback for animating remote piece movements
   AnimationCallback? _onRemotePieceMoved;
 
+  /// A property to keep track of the last move performed: this avoid a double animation
+  Move? _lastMovePerformed;
+
   @override
   ChessboardState build() {
     return ChessboardState(gameType: gameType, isLoading: true);
@@ -80,14 +83,23 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
       GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
       state = state.copyWith(board: board, isLoading: false, gameType: gameType, currentPlayer: currentPlayer);
     }
+
+    // Configure listener for remote piece moves
     chessRemote.setOnBoardUpdated((newBoard, lastMove, currentPlayer, kingThreats) async {
+      // Object equality is possible thanks to freezed data class
+      if (_lastMovePerformed != null && lastMove != null && _lastMovePerformed == lastMove) {
+        return;
+      }
       if (_onRemotePieceMoved != null && lastMove != null) {
         final movedPiece = newBoard[lastMove.to.$1][lastMove.to.$2];
         if (movedPiece != null) {
+          // await _onRemotePieceMoved!(movedPiece, lastMove);
+          // currentPlayer ?
+          state = state.copyWith(board: newBoard, kingThreats: kingThreats); // Update state in two steps to null-check error
           await _onRemotePieceMoved!(movedPiece, lastMove);
         }
       }
-      state = state.copyWith(board: newBoard, currentPlayer: currentPlayer, kingThreats: kingThreats);
+      state = state.copyWith(currentPlayer: currentPlayer); // Switch player
     });
   }
 
@@ -108,6 +120,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     newBoard[move.to.$1][move.to.$2] = pawn;
     newBoard[move.from.$1][move.from.$2] = null;
     state = state.copyWith(board: newBoard);
+
+    // Keep track of last move performed
+    _lastMovePerformed = move;
 
     // Send the 'move' action to the server
     final (board, _, currentPlayer, kingThreats) = await ref.read(userVsOnlineUserRemoteServiceProvider)
