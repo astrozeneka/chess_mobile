@@ -6,6 +6,22 @@ import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+class _AnimationState {
+  final Pawn pawn;
+  final Move move;
+  final (int, int) from;
+  final (int, int) to;
+  final bool isLocalMove;
+
+  _AnimationState({
+    required this.pawn,
+    required this.move,
+    required this.from,
+    required this.to,
+    required this.isLocalMove,
+  });
+}
+
 class ChessBoard extends ConsumerStatefulWidget {
   const ChessBoard({super.key, required this.gameType});
   final GameType gameType; // null for new game
@@ -18,11 +34,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   Pawn? activePawn;
   Map<(int, int), bool> highlightedSquares = {};
   late AnimationController _animationController;
-  (int, int)? animatingFromPos;
-  (int, int)? animatingToPos;
-  Pawn? animatingPawn;
-  Move? animatingMove;
-  bool isLocalMove = false;
+  List<_AnimationState> animations = [];
 
   String _getPieceSymbol(PawnType type, PawnColor color) {
     final isWhite = color == PawnColor.WHITE;
@@ -50,7 +62,7 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
       vsync: this,
     );
     _animationController.addStatusListener((status) {
-      if (status == AnimationStatus.completed && isLocalMove) {
+      if (status == AnimationStatus.completed && animations.isNotEmpty && animations.first.isLocalMove) {
         _executeMove();
       }
     });
@@ -74,11 +86,13 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
   void _startMoveAnimation(Pawn pawn, Move move) {
     setState(() {
       highlightedSquares = {};
-      animatingPawn = pawn;
-      animatingMove = move;
-      animatingFromPos = move.from;
-      animatingToPos = move.to;
-      isLocalMove = true;
+      animations.add(_AnimationState(
+        pawn: pawn,
+        move: move,
+        from: move.from,
+        to: move.to,
+        isLocalMove: true,
+      ));
     });
     _animationController.forward(from: 0.0);
   }
@@ -104,10 +118,10 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
         .select((state) => state.board))[tapPosition.$1][tapPosition.$2]!;
       
       if (targetPawn.color != activePawn!.color){
-        Move? move = activePawn!.possibleMoves.firstWhere(
+        activePawn!.possibleMoves.firstWhere(
           (m) => m.to == tapPosition
         );
-        if (move != null) handleSquareTap(tapPosition.$1, tapPosition.$2);
+        handleSquareTap(tapPosition.$1, tapPosition.$2);
         return;
       }
     }
@@ -130,37 +144,36 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
 
   /// Animate a remote piece move asynchronously
   Future<void> _animateRemoteMove(Pawn pawn, Move move) async {
+    final animationState = _AnimationState(
+      pawn: pawn,
+      move: move,
+      from: move.from,
+      to: move.to,
+      isLocalMove: false,
+    );
+
     setState(() {
       highlightedSquares = {};
-      animatingPawn = pawn;
-      animatingMove = move;
-      animatingFromPos = move.from;
-      animatingToPos = move.to;
-      isLocalMove = false;
+      animations.add(animationState);
     });
 
     await _animationController.forward(from: 0.0);
 
     setState(() {
-      animatingPawn = null;
-      animatingMove = null;
-      animatingFromPos = null;
-      animatingToPos = null;
-      isLocalMove = false;
+      animations.remove(animationState);
     });
   }
 
   Future<void> _executeMove() async {
-    if (animatingPawn == null || animatingMove == null) return;
+    if (animations.isEmpty) return;
+    final animation = animations.first;
+    if (!animation.isLocalMove) return;
     ref
       .read(chessboardNotifierProvider(widget.gameType).notifier)
-      .makeMove(animatingPawn!, animatingMove!);
+      .makeMove(animation.pawn, animation.move);
     setState(() {
       activePawn = null;
-      animatingPawn = null;
-      animatingMove = null;
-      animatingFromPos = null;
-      animatingToPos = null;
+      animations.removeAt(0);
     });
   }
 
@@ -230,16 +243,16 @@ class _ChessBoardState extends ConsumerState<ChessBoard>
 
                 if (pawn == null) return const SizedBox.shrink();
 
-                final isAnimating = animatingFromPos == (row, col);
+                final animatingState = animations.where((a) => a.from == (row, col)).firstOrNull;
 
-                if (isAnimating) { // TODO: make an array instead of an individual like this
+                if (animatingState != null) {
                   return AnimatedBuilder(
                     animation: _animationController,
                     builder: (context, child) {
-                      final fromRow = animatingFromPos!.$1;
-                      final fromCol = animatingFromPos!.$2;
-                      final toRow = animatingToPos!.$1;
-                      final toCol = animatingToPos!.$2;
+                      final fromRow = animatingState.from.$1;
+                      final fromCol = animatingState.from.$2;
+                      final toRow = animatingState.to.$1;
+                      final toCol = animatingState.to.$2;
 
                       final progress = _animationController.value;
                       final animatedLeft =

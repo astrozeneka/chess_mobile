@@ -1,6 +1,7 @@
 
 import 'dart:convert';
 
+import 'package:chess_mobile/components/board_v2.dart';
 import 'package:chess_mobile/notifiers/chessboard.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
 import 'package:chess_mobile/utils/game.dart';
@@ -84,7 +85,8 @@ class _GameState extends ConsumerState<Game> {
                 : SizedBox(
                     width: boardSize,
                     height: boardSize - 0,
-                    child: ChessBoard(gameType: widget.gameType),
+                    // child: ChessBoard(gameType: widget.gameType),
+                    child: ChessboardV2(gameType: widget.gameType),
                   ),
             );
         },

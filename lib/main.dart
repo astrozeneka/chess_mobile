@@ -1,4 +1,6 @@
+import 'package:chess_mobile/components/animation_tutorial.dart';
 import 'package:chess_mobile/notifiers/game_server.dart';
+import 'package:chess_mobile/pages/animation_page.dart';
 import 'package:chess_mobile/pages/game.dart';
 import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
@@ -113,6 +115,35 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 ),
               ],
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => AnimationPage(),
+                      ),
+                    )
+                  },
+                  child: const Text('AnimationTuto'),
+                ),
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => const AnimationTutorial(),
+                      ),
+                    )
+                  },
+                  child: const Text('Boardv2'),
+                ),
+              ]
+            )
           ),
           Expanded(
             child: isLoading
