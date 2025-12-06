@@ -2,6 +2,7 @@ import 'package:chess_mobile/components/animation_tutorial.dart';
 import 'package:chess_mobile/notifiers/game_server.dart';
 import 'package:chess_mobile/pages/animation_page.dart';
 import 'package:chess_mobile/pages/game.dart';
+import 'package:chess_mobile/pages/puzzle_master_page.dart';
 import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -196,6 +197,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     )
                   },
                   child: const Text('[D] test-checkmate'),
+                ),
+                // Go to puzzles
+                ElevatedButton(
+                  onPressed: ()=>{
+                    // Navigate to chessboard
+                    Navigator.push(context,
+                      MaterialPageRoute(
+                        builder: (context) => const PuzzleMasterPage(),
+                      ),
+                    )
+                  },
+                  child: const Text('Go to Puzzles'),
                 ),
               ]
             )

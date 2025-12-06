@@ -2,6 +2,7 @@
 enum GameMode {
   USER_VS_ONLINE_USER,
   // To add later
+  PUZZLE
 }
 
 // Gametype

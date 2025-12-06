@@ -22,6 +22,24 @@ List<(int, int)> _parsePositionsList(dynamic data) {
   }).toList();
 }
 
+List<List<Pawn?>> _buildBoardFromData(List<dynamic> boardData, List<dynamic> moves) {
+  List<List<Pawn?>> board = List.generate(8, (_) => List.filled(8, null));
+  for (var i = 0; i < boardData.length; i++) {
+    for (var j = 0; j < boardData[i].length; j++) {
+      if (boardData[i][j] != null) {
+        board[i][j] = Pawn.fromJson(boardData[i][j]);
+        List<Move> possibleMoves = moves.where((move) => move["from"][0] == i && move["from"][1] == j)
+          .map<Move>((move) => Move.fromJson(move))
+          .toList();
+        board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);
+      } else {
+        board[i][j] = null;
+      }
+    }
+  }
+  return board;
+}
+
 GameStatus _parseGameStatus(dynamic data) {
   switch (data as String) {
     case "ONGOING":
@@ -47,9 +65,27 @@ class AbstractChessRemoteService {
     throw UnimplementedError();
   }
 
+  // Start a new debug game
+  Future<(List<List<Pawn?>>, String, PawnColor)> newDebugGame(String debugSlug) async {
+    throw UnimplementedError();
+  }
+
+  // Load a game
+  Future<(List<List<Pawn?>>, String, PawnColor)> loadGame(String gameId) async {
+    throw UnimplementedError();
+  }
+
   // Make a move
   Future<(List<List<Pawn?>>, String, PawnColor, List<(int, int)>, GameStatus, PawnColor?)> makeMove(String gameId, Move move) async {
     throw UnimplementedError();
+  }
+
+  // Callback To be called when board is updated
+  late void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?) onBoardUpdated;
+
+  // Callback To be called when board is updated
+  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?) callback) {
+    onBoardUpdated = callback;
   }
 }
 
@@ -82,6 +118,7 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   }
 
   Future<(List<List<Pawn?>>, String, PawnColor)> newDebugGame(String debugSlug) async {
+    // This method doesn't suit a good system design practice
     final response = await http.get(Uri.parse('$baseUrl/chess/new-debug/$debugSlug'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -141,13 +178,6 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     });
   }
 
-  // Callback To be called when board is updated
-  void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?)? onBoardUpdated;
-  void setOnBoardUpdated(void Function(List<List<Pawn?>>, Move?, PawnColor, List<(int, int)>, GameStatus, PawnColor?) callback) {
-    onBoardUpdated = callback;
-  }
-  
-
   void cleanup() {
     if (channel != null) {
       socket.leaveChannel(channel!);
@@ -188,26 +218,6 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
       print("Error ${response.statusCode}, could not make move");
       throw Exception('Failed to make move');
     }
-  }
-
-  List<List<Pawn?>> _buildBoardFromData(List<dynamic> boardData, List<dynamic> moves) {
-    List<List<Pawn?>> board = List.generate(8, (_) => List.filled(8, null));
-
-    for (var i = 0; i < boardData.length; i++) {
-      for (var j = 0; j < boardData[i].length; j++) {
-        if (boardData[i][j] != null) {
-          board[i][j] = Pawn.fromJson(boardData[i][j]);
-          List<Move> possibleMoves = moves.where((move) => move["from"][0] == i && move["from"][1] == j)
-            .map<Move>((move) => Move.fromJson(move))
-            .toList();
-          board[i][j] = board[i][j]?.copyWith(possibleMoves: possibleMoves);
-        } else {
-          board[i][j] = null;
-        }
-      }
-    }
-
-    return board;
   }
 }
 
