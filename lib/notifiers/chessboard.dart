@@ -6,6 +6,7 @@ import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:chess_mobile/pages/game.dart';
+import 'package:chess_mobile/services/chess_puzzle.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
 import 'package:chess_mobile/services/socket.dart';
 import 'package:chess_mobile/utils/game.dart';
@@ -79,7 +80,7 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     // similar to _loadMessages(), this will load initial state of data (from server or from memory (later on))
     // state = state.copyWith(isLoading: true);
     print("Start or load game");
-    AbstractChessRemoteService chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
+    AbstractChessRemoteService chessRemote = ref.read(chessRemoteServiceProvider(state.gameType));
     // state = state.copyWith(isLoading: true);
     if (state.gameType.gameId == null) { // new game
       if (state.gameType.debugSlug == null) { // New game
@@ -94,8 +95,8 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     } else {
       // Resume an existing online game
       final (board, gameId, currentPlayer) = await chessRemote.loadGame(state.gameType.gameId!);
-      GameType gameType = GameType(mode: GameMode.USER_VS_ONLINE_USER, gameId: gameId); // Useless but for consistency
-      state = state.copyWith(board: board, isLoading: false, gameType: gameType, currentPlayer: currentPlayer);
+      GameType gameTypeWithId = GameType(mode: gameType.mode, gameId: gameId); // Useless but for consistency
+      state = state.copyWith(board: board, isLoading: false, gameType: gameTypeWithId, currentPlayer: currentPlayer); // <---
     }
 
     // Configure listener for remote piece moves
@@ -139,7 +140,7 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     _lastMovePerformed = move;
 
     // Send the 'move' action to the server
-    AbstractChessRemoteService chessRemote = ref.read(userVsOnlineUserRemoteServiceProvider);
+    AbstractChessRemoteService chessRemote = ref.read(chessRemoteServiceProvider(state.gameType));
     final (board, _, currentPlayer, kingThreats, gameStatus, winner) = await chessRemote
         .makeMove(state.gameType.gameId!, move);
     state = state.copyWith(board: board, currentPlayer: currentPlayer, kingThreats: kingThreats, gameStatus: gameStatus, winner: winner);
@@ -163,3 +164,16 @@ final chessboardNotifierProvider = NotifierProvider.autoDispose.family<Chessboar
     return ChessboardNotifier(gameType);
   }
 );
+
+// The family provider
+final chessRemoteServiceProvider = Provider.family<AbstractChessRemoteService, GameType>((ref, gameType) {
+  switch (gameType.mode) {
+    case GameMode.USER_VS_ONLINE_USER:
+      return ref.read(userVsOnlineUserRemoteServiceProvider);
+    // To implement later
+    case GameMode.PUZZLE:
+      return ref.read(puzzleServiceProvider);
+    default:
+      throw UnimplementedError("Game mode not implemented yet");
+  }
+});

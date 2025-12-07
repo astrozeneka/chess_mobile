@@ -1,6 +1,7 @@
 
 
 import 'package:chess_mobile/pages/puzzle_detail_page.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +33,7 @@ class _PuzzleMasterPageState extends ConsumerState<PuzzleMasterPage> {
                 // Go to detail
                 Navigator.push(context,
                   MaterialPageRoute(
-                    builder: (context) => const PuzzleDetailPage(),
+                    builder: (context) => PuzzleDetailPage(gameType: GameType(mode: GameMode.PUZZLE, gameId: "sample"),),
                   ),
                 );
               },
