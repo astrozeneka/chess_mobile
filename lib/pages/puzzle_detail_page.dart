@@ -41,7 +41,7 @@ class _PuzzleDetailPageState extends ConsumerState<PuzzleDetailPage> {
           // Game started or loaded, then trigger the initial
 
           // The code below can also be triggered after a dialog box when the user is ready
-          ChessPuzzleService puzzleService = ref.read(puzzleServiceProvider) as ChessPuzzleService;
+          ChessPuzzleService puzzleService = ref.read(chessRemoteServiceProvider(widget.gameType)) as ChessPuzzleService;
           puzzleService.letOpponentPlay();
         });
       // read chessRemoteServiceProvider
@@ -60,6 +60,33 @@ class _PuzzleDetailPageState extends ConsumerState<PuzzleDetailPage> {
                   onPressed: () {
                     Navigator.of(context).pop(); // Close dialog
                     Navigator.of(context).pop(); // Go back to previous page
+                  },
+                  child: const Text("OK"),
+                ),
+              ],
+            );
+          },
+        );
+      };
+
+      // When incorrect move is made
+      (ref.read(chessRemoteServiceProvider(widget.gameType)) as ChessPuzzleService)
+      .onIncorrectMove = (String? hint) {
+        String hintText = (hint != null) ? "\nHint: $hint" : "";
+        // Show dialog
+        showDialog(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text("Incorrect Move"),
+              content: Text("That move is not correct. Please try again. $hintText"),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(); // Close dialog
+                    // Call recoverBoard to reset the board state
+                    (ref.read(chessRemoteServiceProvider(widget.gameType)) as ChessPuzzleService)
+                    .recoverBoard();
                   },
                   child: const Text("OK"),
                 ),

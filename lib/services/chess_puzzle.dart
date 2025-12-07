@@ -6,6 +6,7 @@ import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:chess_mobile/services/chess_remote.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -60,13 +61,29 @@ class ChessPuzzleService extends AbstractChessRemoteService {
   late List<PuzzleSeriesItem> puzzleSeries;
   int currentSeriesIndex = 0;
 
-  ChessPuzzleService({required this.baseUrl});
+  final GameType gameType;
+
+  ChessPuzzleService({required this.baseUrl, required this.gameType}) {
+    print("=== ChessPuzzleService initialized with baseUrl: $baseUrl, gameMode: ${gameType.mode}, gameId: ${gameType.gameId} ===");
+  }
 
   // Callback to notify the puzzle ends
   late void Function()? onPuzzleCompleted;
 
   // Callback to notify the move is not correct
-  late void Function()? onIncorrectMove;
+  late void Function(String? hint)? onIncorrectMove;
+
+  // This function will be called by the consumer after the user clicked 'ok' on the incorrect move dialog box
+  Move? recoveryMove;
+  Future<void> recoverBoard() async {
+    print("Recovering board to previous state after incorrect move...");
+    List<List<Pawn?>> recoveryBoard = puzzleSeries[currentSeriesIndex - 1].updatedBoard;
+    PawnColor currentPlayer = puzzleSeries[currentSeriesIndex - 1].nextPlayer;
+    List<(int, int)> kingThreats = puzzleSeries[currentSeriesIndex - 1].kingThreats;
+    GameStatus gameStatus = GameStatus.ONGOING;
+    PawnColor? winner;
+    onBoardUpdated!(recoveryBoard, recoveryMove, currentPlayer, kingThreats, gameStatus, winner);
+  }
 
   // Start a new game
   Future<(List<List<Pawn?>>, String, PawnColor)> newGame() async {
@@ -107,7 +124,7 @@ class ChessPuzzleService extends AbstractChessRemoteService {
     // A puzzle specific function to let the opponent play according to the puzzle series
     PuzzleSeriesItem currentItem = puzzleSeries[currentSeriesIndex];
 
-    var updatedBoard = currentItem.updatedBoard;
+    var updatedBoard = currentItem.updatedBoard.map((row) => List<Pawn?>.from(row.map((p)=>p?.copyWith()))).toList();
     Move lastMove = currentItem.move;
     PawnColor currentPlayer = currentItem.nextPlayer;
     List<(int, int)> kingThreats = currentItem.kingThreats;
@@ -130,10 +147,35 @@ class ChessPuzzleService extends AbstractChessRemoteService {
     // Try to validate move
     Move expectedMove = puzzleSeries[currentSeriesIndex].move;
     if (move.from != expectedMove.from || move.to != expectedMove.to) {
-      throw IncorrectMoveException("Invalid move attempted in puzzle mode.");
+      onIncorrectMove?.call(puzzleSeries[currentSeriesIndex].hintText);
+      // Fakely updated board (to avoid UI issue) - make sure to deep copy
+      final tmpBoard = puzzleSeries[currentSeriesIndex - 1]
+        .updatedBoard
+        .map((row) => List<Pawn?>.from(row.map((p)=>p?.copyWith())))
+        .toList();
+      tmpBoard[move.to.$1][move.to.$2] = tmpBoard[move.from.$1][move.from.$2];
+      tmpBoard[move.from.$1][move.from.$2] = null;
+      // Recovery move ??
+      recoveryMove = Move(
+        from: move.to, to: move.from,
+        isCastle: false, isCapture: false,
+        isEnPassant: false, isPromotion: false,
+        isCheck: false);
+      // update the board anyway for better UX
+      return (
+        tmpBoard,
+        gameId,
+        puzzleSeries[currentSeriesIndex - 1].nextPlayer,
+        puzzleSeries[currentSeriesIndex - 1].kingThreats,
+        GameStatus.ONGOING,
+        null,
+      );
+      // throw IncorrectMoveException("Invalid move attempted in puzzle mode.");
     }
     // Instead of sending request to the server, we just trigger artificial move using the onBoardUpdated
-    List<List<Pawn?>> updatedBoard = puzzleSeries[currentSeriesIndex].updatedBoard;
+    List<List<Pawn?>> updatedBoard = puzzleSeries[currentSeriesIndex].updatedBoard
+      .map((row) => List<Pawn?>.from(row.map((p)=>p?.copyWith())))
+      .toList();
     PawnColor nextPlayer = puzzleSeries[currentSeriesIndex].nextPlayer;
     List<(int, int)> kingThreats = puzzleSeries[currentSeriesIndex].kingThreats;
     GameStatus gameStatus = GameStatus.ONGOING;
@@ -160,8 +202,8 @@ class ChessPuzzleService extends AbstractChessRemoteService {
   }
 }
 
-final puzzleServiceProvider = Provider<AbstractChessRemoteService>((ref) {
-  final service = ChessPuzzleService(baseUrl: 'https://sponge-light-manually.ngrok-free.app');
+final puzzleServiceProvider = Provider.family<AbstractChessRemoteService, GameType>((ref, gameType) {
+  final service = ChessPuzzleService(baseUrl: 'https://sponge-light-manually.ngrok-free.app', gameType: gameType);
   ref.onDispose(() {
     // service.cleanup();
   });

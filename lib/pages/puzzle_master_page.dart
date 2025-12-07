@@ -13,8 +13,12 @@ class PuzzleMasterPage extends ConsumerStatefulWidget {
 }
 
 class _PuzzleMasterPageState extends ConsumerState<PuzzleMasterPage> {
+  
   @override
   Widget build(BuildContext context) {
+    // Generate random value for gameId
+    final String gameId = DateTime.now().millisecondsSinceEpoch.toString();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chess Puzzles'),
@@ -33,7 +37,7 @@ class _PuzzleMasterPageState extends ConsumerState<PuzzleMasterPage> {
                 // Go to detail
                 Navigator.push(context,
                   MaterialPageRoute(
-                    builder: (context) => PuzzleDetailPage(gameType: GameType(mode: GameMode.PUZZLE, gameId: "sample"),),
+                    builder: (context) => PuzzleDetailPage(gameType: GameType(mode: GameMode.PUZZLE, gameId: gameId),),
                   ),
                 );
               },

@@ -5,6 +5,7 @@ import 'package:chess_mobile/entities/move.dart';
 import 'package:chess_mobile/entities/pawn.dart';
 import 'package:chess_mobile/entities/pawn.utils.dart';
 import 'package:chess_mobile/services/socket.dart';
+import 'package:chess_mobile/utils/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -96,7 +97,9 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
   SocketChannel? channel;
   // The board 2d array
 
-  UserVsOnlineUserRemoteService(this.baseUrl, this.socket);
+  final GameType gameType;
+
+  UserVsOnlineUserRemoteService(this.baseUrl, this.socket, this.gameType);
 
   Future<(List<List<Pawn?>>, String, PawnColor)> newGame() async {
     final response = await http.get(Uri.parse('$baseUrl/chess/new'));
@@ -219,8 +222,8 @@ class UserVsOnlineUserRemoteService extends AbstractChessRemoteService {
     }
   }
 }
-
-final userVsOnlineUserRemoteServiceProvider = Provider<UserVsOnlineUserRemoteService>((ref) {
+  
+final userVsOnlineUserRemoteServiceProvider = Provider.family<UserVsOnlineUserRemoteService, GameType>((ref, gameType) {
 
   // Initialize and connect socket
   final socket = ref.read(socketServiceProvider);
@@ -241,7 +244,7 @@ final userVsOnlineUserRemoteServiceProvider = Provider<UserVsOnlineUserRemoteSer
     print("Received socket data: $data");
     // To implement: handle incoming socket data
   }*/
-  final service = UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket);
+  final service = UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket, gameType);
   ref.onDispose(() {
     service.cleanup();
   });

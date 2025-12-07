@@ -60,7 +60,9 @@ class ChessboardState {
 }
 
 class ChessboardNotifier extends Notifier<ChessboardState> {
-  ChessboardNotifier(this.gameType);
+  ChessboardNotifier(this.gameType){
+    print("=====>>>>> ChessboardNotifier initialized with gameType: ${gameType.mode}, gameId: ${gameType.gameId} <<<<<=====");
+  }
   final GameType gameType;
 
   /// Callback for animating remote piece movements
@@ -140,7 +142,9 @@ class ChessboardNotifier extends Notifier<ChessboardState> {
     _lastMovePerformed = move;
 
     // Send the 'move' action to the server
+    print("~~~~");
     AbstractChessRemoteService chessRemote = ref.read(chessRemoteServiceProvider(state.gameType));
+    print("~~~~");
     final (board, _, currentPlayer, kingThreats, gameStatus, winner) = await chessRemote
         .makeMove(state.gameType.gameId!, move);
     state = state.copyWith(board: board, currentPlayer: currentPlayer, kingThreats: kingThreats, gameStatus: gameStatus, winner: winner);
@@ -169,10 +173,10 @@ final chessboardNotifierProvider = NotifierProvider.autoDispose.family<Chessboar
 final chessRemoteServiceProvider = Provider.family<AbstractChessRemoteService, GameType>((ref, gameType) {
   switch (gameType.mode) {
     case GameMode.USER_VS_ONLINE_USER:
-      return ref.read(userVsOnlineUserRemoteServiceProvider);
+      return ref.read(userVsOnlineUserRemoteServiceProvider(gameType));
     // To implement later
     case GameMode.PUZZLE:
-      return ref.read(puzzleServiceProvider);
+      return ref.read(puzzleServiceProvider(gameType));
     default:
       throw UnimplementedError("Game mode not implemented yet");
   }
