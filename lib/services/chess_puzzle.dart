@@ -203,7 +203,7 @@ class ChessPuzzleService extends AbstractChessRemoteService {
 }
 
 final puzzleServiceProvider = Provider.family<AbstractChessRemoteService, GameType>((ref, gameType) {
-  final service = ChessPuzzleService(baseUrl: 'https://sponge-light-manually.ngrok-free.app', gameType: gameType);
+  final service = ChessPuzzleService(baseUrl: 'https://mobile-backend.codecrane.me', gameType: gameType);
   ref.onDispose(() {
     // service.cleanup();
   });

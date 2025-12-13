@@ -244,7 +244,7 @@ final userVsOnlineUserRemoteServiceProvider = Provider.family<UserVsOnlineUserRe
     print("Received socket data: $data");
     // To implement: handle incoming socket data
   }*/
-  final service = UserVsOnlineUserRemoteService('https://sponge-light-manually.ngrok-free.app', socket, gameType);
+  final service = UserVsOnlineUserRemoteService('https://mobile-backend.codecrane.me', socket, gameType);
   ref.onDispose(() {
     service.cleanup();
   });

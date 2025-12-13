@@ -57,5 +57,5 @@ class GameServerNotifier extends Notifier<GameServerState> {
 }
 
 final gameServerNotifierProvider = NotifierProvider<GameServerNotifier, GameServerState>(
-  () => GameServerNotifier('https://sponge-light-manually.ngrok-free.app'),
+  () => GameServerNotifier('https://mobile-backend.codecrane.me'),
 );

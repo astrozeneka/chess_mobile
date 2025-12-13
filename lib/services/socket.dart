@@ -119,5 +119,5 @@ class SocketService implements AbstractSocketService {
 }
 
 final socketServiceProvider = Provider<SocketService>((ref) {
-  return SocketService('https://sponge-light-manually.ngrok-free.app', []);
+  return SocketService('https://mobile-backend.codecrane.me', []);
 });
